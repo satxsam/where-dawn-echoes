@@ -1,4 +1,8 @@
-# Where Dawn Echoes
+# Where Dawn Echoes — Dawn & Dusk
+
+**Animation lab** · Choose **Cast gallery** on the title screen and use the left and right arrows or D-pad to browse all eight characters. Press **V** or click the right stick to compare Cel, Studio and Illustrated. The same switch works in combat. Press **Tab** during play to edit and save a standalone copy with your chosen style.
+
+[Motion guide](blender/README.md) · [OwlGuardian.blend](blender/OwlGuardian.blend) · [Cast.blend](blender/Cast.blend)
 
 *Working title for an AI-assisted game design demo.*
 
@@ -16,8 +20,9 @@ Double-click **index.html** in an extracted copy of the project. Current desktop
 | Jump, jump again in air | Space | A |
 | Strike or reflect incoming shots | J or X, hold to repeat | X |
 | Dash through danger | Shift or K | B |
+| Shift between worlds | L | LB |
 | Freeze and choose an echo action | Q | RB |
-| Replay / heal | J / K | X / B |
+| Reprise / world ability | J / K | X / B |
 | Ring a liberated bell | E | Y |
 | Pause or cancel echo | Esc | Menu ☰ |
 | Menu | Up, down, Enter | D-pad, A |
@@ -26,6 +31,23 @@ Double-click **index.html** in an extracted copy of the project. Current desktop
 
 Connect your controller before launching. Focus the game and press a button to switch prompts. The game reads the first controller with a standard browser mapping. If nothing happens, check macOS Bluetooth or Windows settings, reconnect, and try Chrome. For a local server, run `python3 -m http.server 8000 --bind 127.0.0.1` from this folder and open http://127.0.0.1:8000/. The studio uses mouse and keyboard.
 
+## Two worlds
+
+Press **L** or **LB** in play. Each room starts in Dawn. Shifting costs no charge and takes half a second to recharge. Dashed ledges will let you fall through. Match their sun or crescent to make them solid.
+
+| Rule | Dawn | Dusk |
+|---|---|---|
+| Movement | Higher jumps and slower falls | 45% longer dash |
+| Sword | Quick strikes | Slower, longer strikes for double damage |
+| Echo menu, K or B | Shelter restores two hearts | Nightfall hits nearby enemies for 5 |
+| Threats | Singers become shadows. Sentinels block your sword. | Singers fire back. Sentinels lose their armor. |
+
+Reprise plays back your recorded world as well as your position and attacks. The Mirror Hunter counters a shift with a rush in Dawn or a shot in Dusk.
+
+**The Drowned Choir.** Clear the guards. Stand in the left sun circle in Dawn for a moment. Run right, shifting to Dusk on the way. Stop on the moon and immediately use Q then J (RB then X). Stay there until both circles disappear. Jump via the right moon ledge to the upper bell. During a duet you can retry without spending charge.
+
+**Twin Regents.** One location, two health bars. Hit each in its own world. When both reach nine health, perform the duet again. Finish both within ten seconds of each other or the fallen twin revives with five health. Echo hits keep their recorded blade's allegiance.
+
 ## A playtest for two people
 
 1. Play through the choir before opening the studio. Try to describe what the game remembers.
@@ -33,7 +55,7 @@ Connect your controller before launching. Focus the game and press a button to s
 3. Open Tab after a run and **Pin as A**. Change only warning time. Playtest the same room, then press Tab and compare hits and time. Faster could mean the player learned the room. Swap the order and try again.
 4. Drag the circular handles to move actors, ledges, bells and feathers. Toggle hitboxes to inspect contact. **Playtest** starts the selected room. Applying edits restarts that room. **Save playable HTML** downloads a new standalone game with those rules and rooms. It starts from the title. Edits aren't saved automatically.
 
-A hint for the choir if you get stuck: stand in one floor circle, run to the other, press Q then J and stay there. The replay must include time in the first circle. You get unlimited attempts during the puzzle. The Keeper will remember this lesson.
+Use the Dawn / Dusk preview button to compare layouts. The preview does not change the starting world. Try shortening the world shift cooldown while keeping the attack warnings the same.
 
 ## Source and sharing
 
@@ -45,7 +67,7 @@ A hint for the choir if you get stuck: stand in one floor circle, run to the oth
 
 With Node.js 18 or later in this folder, run `node test.mjs` and `node build.mjs`. No npm install. The tests run a deterministic simulation including scripted clears of the default rooms. Changes to timing or layouts may require updating the scripted inputs. Browser rendering, input hardware and balance need separate playtests.
 
-Share just index.html to play, or send the source ZIP and extract first. To publish from the local Git checkout, create an empty repository on GitHub, copy its URL, then run `git remote add origin YOUR_REPO_URL` and `git push -u origin main`. For a hosted game, serve the repository root as a static site. The ZIP is a source snapshot. A Git bundle can be cloned with `git clone where-dawn-echoes.bundle where-dawn-echoes` to keep commit history.
+Share just index.html to play, or send the source ZIP and extract first. To publish from the local Git checkout, create an empty repository on GitHub, copy its URL, then run `git remote add origin YOUR_REPO_URL` and `git push -u origin main`. For a hosted game, serve the repository root as a static site. The ZIP is a source snapshot. A Git bundle can be cloned with `git clone where-dawn-echoes-dawn-dusk.bundle where-dawn-echoes-dawn-dusk` to keep commit history.
 
 ## License
 
