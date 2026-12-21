@@ -25,6 +25,27 @@ const seals=[455,825];
 const onSeal=(a,x)=>a&&Math.abs(a.x-x)<65&&a.y>=598;
 const interlude=()=>level===4&&enemies[0]?.sealed;
 const puzzle=()=>level===2&&!enemies.length&&!duet||interlude();
+// Use the same interaction area for the prompt and the actual input.
+function atBell(){
+ const [bx,by]=room().bell;
+ return near(room().bell,82)||room().ledges.some(([x,y,w])=>
+  y===by&&p.y===y&&bx>=x&&bx<=x+w&&p.x>=x-10&&p.x<=x+w+10);
+}
+function duetHint(){
+ const here=seals.findIndex(x=>onSeal(p,x));
+ const path=ghost?ghost.slice(ghostAt):historyPath;
+ const recorded=seals.map(x=>path.some(a=>onSeal(a,x)));
+ if(here>=0&&recorded[1-here]){
+  if(ghost)return 'Stay here. Your echo will light the other circle.';
+  return gamepad?'Stay here. Press RB, then X for Reprise.':'Stay here. Press Q, then J for Reprise.';
+ }
+ if(ghost&&!recorded.some(Boolean))return 'No circles left in this replay. Wait for it to finish and try again.';
+ if(recorded.some(Boolean)){
+  const target=here>=0?1-here:recorded[0]?1:0;
+  return 'Run to the '+(target?'right':'left')+' floor circle and stay there.';
+ }
+ return 'Stand in a glowing floor circle. Your echo is recording.';
+}
 let collected=[],stats,previous=null,selected=0,helpBack='title',winT=0,studioBack,debug=false;
 const room=()=>design.rooms[level], rules=()=>design.rules;
 let gamepad=false,padKeys=new Set();
@@ -212,7 +233,8 @@ function tick(dt){
  historyPath.push(snapshot());if(historyPath.length>rules().echo/step)historyPath.shift();
  p.charge=Math.min(1,p.charge+dt*.052);
  strike(p,false);
- if(ghost){strike(ghost[ghostAt++],true);if(ghost&&ghostAt>=ghost.length)ghost=null}
+ const replayFrame=ghost?.[ghostAt];
+ if(replayFrame)strike(replayFrame,true);
  const had=enemies.length;
  for(const b of shots){
   b.x+=dt*b.vx;b.y+=dt*b.vy;
@@ -228,7 +250,7 @@ function tick(dt){
   if(puzzle()){historyPath=[];ghost=null;say('Two voices open the choir. Light both circles at once.',4)}
   else say('The bell is free. Approach it and press E.',3);
  }
- if(puzzle()&&ghost&&seals.every(x=>onSeal(p,x)||onSeal(ghost[ghostAt],x))){
+ if(puzzle()&&ghost&&seals.every(x=>onSeal(p,x)||onSeal(replayFrame,x))){
   duet=true;chime(440);chime(659,.15);
   if(interlude()){
    const boss=enemies[0];boss.sealed=false;boss.y=boss.home;boss.timer=.85;boss.phase='approach';
@@ -236,15 +258,17 @@ function tick(dt){
   }else say('The choir remembers. Ring the bell above.',4);
   seals.forEach(x=>burst(x,600,mint,40,400));
  }
+ if(ghost&&++ghostAt>=ghost.length)ghost=null;
  for(const f of fx){f.x+=dt*f.vx;f.y+=dt*f.vy;f.vy+=dt*360;f.life-=dt}
  fx=fx.filter(f=>f.life>0);
  if(mode!=='play')return;
  if(!collected[level]&&near(room().memory,44)){
   collected[level]=true;chime(motif[level]*2);burst(p.x,p.y-42,gold,26);say(room().line,4);
  }
- if(hit('KeyE')&&near(room().bell,82)){
-  if(puzzle())say('Stand in one circle and send your echo to the other.');
-  else if(enemies.length)say('Silence the guards first.');
+ if(hit('KeyE')){
+  if(puzzle())say('Bell locked. Light both floor circles together using Reprise.',3);
+  else if(enemies.length)say('Bell locked. Defeat the remaining guards.',3);
+  else if(!atBell())say('Move closer to the glowing bell.',2);
   else{
    previous=clone(stats);mode='clear';winT=0;selected=0;chime(motif[level]);
    if(level===4)motif.forEach((f,i)=>chime(f*(collected.filter(Boolean).length===5?2:1),.75+i*.42));

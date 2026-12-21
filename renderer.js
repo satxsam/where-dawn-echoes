@@ -177,11 +177,12 @@ function hud(){
  'Dash through red attacks. Your echo can repeat a full combo.',
  'Q   Freeze time and choose a spirit action.',''][level];
  if(!enemies.length)hint='Reach the glowing bell and press E';
- if(puzzle()){
-  const seen=seals.some(x=>historyPath.some(a=>onSeal(a,x)));
-  hint=ghost?'Run to the opposite circle while your echo plays.':seen?'Move to the other circle, then press Q and J to replay your path.':'Stand in a glowing circle for a moment. Your echo is recording.';
+ if(puzzle())hint=duetHint();
+ if(atBell()){
+  const state=puzzle()?'Locked  ·  Light both circles':enemies.length?'Locked  ·  Defeat the guards':gamepad?'Y   ·   Ring':'E   ·   Ring';
+  const x=clamp(room().bell[0],164,1116),y=Math.max(102,room().bell[1]-166);
+  label(state,x,y,21,gold);
  }
- if(near(room().bell,82)&&!enemies.length&&!puzzle())label(gamepad?'Y   ·   Ring':'E   ·   Ring',room().bell[0],room().bell[1]-166,23,gold);
  if(noticeT>0){rect(235,120,810,46,'#05121ae0');label(gamepad?notice.replace('press E','press Y'):notice,640,144,21,gold)}
  if(gamepad)hint=hint.replace('A D   Move      SPACE   Double jump      J   Strike      SHIFT   Dash      E   Ring','Stick   Move      A   Double jump      X   Strike      B   Dash      Y   Ring').replace('press E','press Y').replace('Q and J','RB and X').replace('Q   ','RB   ');
  if(hint)veil(0,632,0,682,'transparent','#020d19e8');

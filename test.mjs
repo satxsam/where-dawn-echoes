@@ -18,6 +18,16 @@ function checks(){
  wait(.1,[],['KeyQ']);assert.equal(mode,'echo');cast(true);wait(1);assert(stats.echoDamage>0);
  start(4);p.health=2;wait(.5);cast(false);assert.equal(p.health,4);
  start(2);enemies=[];p.x=455;wait(.8);wait(1.1,['KeyD']);wait(.1,[],['KeyQ']);cast(true);wait(.1);assert(duet);
+ // The two ends of the choir ledge used to silently discard Ring.
+ for(const x of [535,640,750]){
+  start(2);enemies=[];p.x=x;p.y=270;
+  wait(.025,[],['KeyE']);assert.equal(mode,'play');assert.match(notice,/both floor circles/);
+  duet=true;wait(.025,[],['KeyE']);assert.equal(mode,'clear');
+ }
+ start(2);enemies=[];duet=true;wait(.025,[],['KeyE']);assert.match(notice,/closer/);
+ // The very first replay frame may be the only one on the opposite seal.
+ start(2);enemies=[];p.x=825;historyPath=[{...snapshot(),x:455},snapshot()];
+ assert.match(duetHint(),/Stay here/);cast(true);wait(step);assert(duet);
  for(let i=0;i<5;i++){
   start(i);wait(7);assert(enemies.every(e=>Number.isFinite(e.x+e.y)));assert.equal(mode,'play');
   enemies=[];duet=true;[p.x,p.y]=room().bell;wait(.025,[],['KeyE']);assert.equal(mode,'clear');
