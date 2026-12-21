@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>The Last Bell</title>
+<title>The Last Bell — Dawn &amp; Dusk</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box}body{margin:0;display:grid;place-items:center;height:100dvh;background:#03080c;color:#fff4d6;font-family:Georgia,serif}
@@ -12,15 +12,15 @@ button,select{font:inherit;color:#ffebbe;border:1px solid #857453;background:#10
 button:hover,select:hover{background:#29424a}button.primary{background:#efcf93;color:#142124;font-weight:600}
 .row{display:flex;align-items:center;gap:.8cqw;margin-bottom:1.1cqw}
 h1,h2{font:2.45cqw Georgia;color:#ffebbe;margin:0 auto 0 0}h2{font-size:1.85cqw}
-label{display:block;margin:1cqw 0}output{float:right;color:#f1d196;font-variant-numeric:tabular-nums}
-input[type=range]{width:100%;margin:.45cqw 0;height:1.25cqw;accent-color:#eaca8d;display:block}
+label{display:block;margin:.62cqw 0}output{float:right;color:#f1d196;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;margin:.27cqw 0;height:1.25cqw;accent-color:#eaca8d;display:block}
 input[type=checkbox]{width:1.25cqw;height:1.25cqw;accent-color:#ffd995;vertical-align:middle}
 #stats,#ref{font-size:1.01cqw;margin:.65cqw 0;color:#8ce3d9}#ref{color:#ecd196}#stats{border-top:1px solid #45606a;padding-top:.7cqw}button:disabled{opacity:.45}
 #stage{margin-bottom:1cqw}#note{color:#8ce3d9;margin-top:.7cqw}
 </style></head>
 <body><main><canvas width="1280" height="720" aria-label="The Last Bell. Enter to play. H for controls. Tab for studio.">The Last Bell</canvas>
 <section id="studio">
-<div><div class="row"><h1>Design studio</h1><select id="room" aria-label="Encounter"></select><button id="test" class="primary">▶ Playtest</button></div>
+<div><div class="row"><h1>Design studio</h1><button id="sky">Dawn ⇄</button><select id="room" aria-label="Encounter"></select><button id="test" class="primary">▶ Playtest</button></div>
 <div id="stage"></div>
 Drag a ledge, enemy, feather or bell. Ground enemies and bells snap to a surface.
 <div id="note"></div></div>

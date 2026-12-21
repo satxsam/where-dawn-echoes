@@ -1,7 +1,7 @@
 // The workbench operates on the same data as the live simulation.
 let baseline=null;
 let editIndex=0,drag=null,undoStack=[],original,changed=false;
-const fields=[
+const fields=[['shift','World shift cooldown',.2,1.5,.05,' s'],
  ['jump','Jump impulse',560,925,5,' px/s'],['speed','Run speed',215,480,5,' px/s'],
  ['dash','Dash distance',90,320,10,' px'],['echo','Replay duration',1,6,.5,' s'],
  ['wind','Enemy warning time',.5,2,.05,'×'],['damage','Sword damage',1,4,1,' HP']
@@ -21,9 +21,9 @@ function sync(){
  $('undo').disabled=!undoStack.length;
  $('close').textContent=changed?'Apply · Tab':'Back · Tab';
  const r=rules();
- $('note').textContent='Single jump ≈ '+Math.round(r.jump*r.jump/3640)+' px high, '+Math.round(2*r.jump*r.speed/1820)+' px across. '+(changed?'Applying restarts the selected room.':'Save a copy to keep your changes.');
+ $('note').textContent='Dusk jump ≈ '+Math.round(r.jump*r.jump/3640)+' px high, '+Math.round(2*r.jump*r.speed/1820)+' px across. '+(changed?'Applying restarts the selected room.':'Save a copy to keep your changes.');
  let s=previous;
- const result=t=>t.seconds.toFixed(1)+' s  ·  '+t.hits+' hits taken  ·  '+t.parries+' parries  ·  '+t.echoDamage+' echo dmg';
+ const result=t=>t.seconds.toFixed(1)+' s  ·  '+t.hits+' hits taken  ·  '+t.parries+' parries  ·  '+t.shifts+' shifts  ·  '+t.echoDamage+' echo dmg';
  $('stats').textContent=s?s.room+'  /  '+result(s):'Try warning time at 0.65×. Can you read the attack?';
  $('pin').disabled=!s;
  $('ref').textContent=baseline?'A  /  '+baseline.room+'  /  '+result(baseline):'';
@@ -31,6 +31,8 @@ function sync(){
 }
 function studio(){
  if(mode==='play'||mode==='paused'||mode==='echo')previous=clone(stats);
+ previewDark=mode==='title'?false:!!p?.dark;
+ $('sky').textContent=skyName(previewDark)+' ⇄';
  studioBack=mode;mode='studio';editIndex=level;original=JSON.stringify(design);undoStack=[];keys.clear();
  $('studio').className='open';$('stage').append(canvas);sync();
 }
@@ -50,7 +52,7 @@ $('undo').onclick=()=>{if(undoStack.length){[design,editIndex]=undoStack.pop();s
 $('save').onclick=()=>{
  const html=source.replace(/(<script type="application\/json" id="build">)[^<]+/,(_,tag)=>tag+JSON.stringify(design));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
- a.download='The Last Bell - remix.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ a.download='The Last Bell - Dawn and Dusk remix.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 };
 function handles(r){
  return [...r.ledges.map(a=>({a,x:a[0]+a[2]/2,y:a[1]+14,kind:'ledge'})),
@@ -91,3 +93,5 @@ function move(x,y){
  }
  sync()
 }
+let previewDark=false;
+$('sky').onclick=()=>{previewDark=!previewDark;$('sky').textContent=(previewDark?'Dusk':'Dawn')+' ⇄'};

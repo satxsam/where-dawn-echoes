@@ -25,3 +25,21 @@ Wide 16:9 hand painted atmospheric parallax BACKGROUND layer for original side v
 ## art/tower.webp
 
 Wide 16:9 hand painted atmospheric parallax BACKGROUND layer for original side view 2D gothic fantasy platformer. Top of an open air gothic bell tower, three vast ornate bronze bells hanging from enormous dark wooden beams at the very top of the frame, braided ropes and dangling black chains, vista over sea of mist and distant flooded spires, spectacular red eclipse and a luminous coral sunset against deep blue storm clouds, tattered flowing crimson banners framing edges. Moody tragic finale. Detailed pen and ink with painterly gouache anime background, beautifully art directed. Rich dark blue-black low contrast shadowy mist in lower half so characters will be readable. Background ONLY, no platform, no foreground, no floor, no people, no lettering, no UI. Full bleed.
+
+## art/daycity.webp
+
+Built-in OpenAI image generation with art/city.webp as the scene reference.
+
+Game background, style-transfer edit of reference. Paint the DAWN parallel world of this exact scene, keeping identical framing and same silhouettes and architecture at precisely the same locations, 16:9 wide full bleed detailed hand-inked painterly anime fantasy game background. Now radiant and hopeful, the lost city before it fell. Bright gilded sunrise instead of moon, soft coral peach luminous clouds with clear robin egg blue sky, weathered white limestone cathedral city trimmed with gold, golden morning fog, birds and ivy laden ancient bridges. Retain deep cool desaturated shadows in the lower third for character readability. No text, UI, characters, platforms or frames.
+
+## art/daychoir.webp
+
+Built-in OpenAI image generation with art/choir.webp as the scene reference.
+
+Game background, style-transfer edit of reference. Paint the DAWN parallel world of this exact scene, keeping identical framing and same silhouettes and architecture at precisely the same locations, 16:9 wide full bleed detailed hand-inked painterly anime fantasy game background. Now radiant and hopeful, the lost city before it fell. Through the rose window stream luminous warm golden rays across the organ pipes, radiant jewel-like colored glass, foliage and climbing roses draped down the sides of this holy cathedral, circular sun above, gold sparkles on the water. Retain deep cool desaturated shadows in the lower third for character readability. No text, UI, characters, platforms or frames.
+
+## art/daytower.webp
+
+Built-in OpenAI image generation with art/tower.webp as the scene reference.
+
+Game background, style-transfer edit of reference. Paint the DAWN parallel world of this exact scene, keeping identical framing and same silhouettes and architecture at precisely the same locations, 16:9 wide full bleed detailed hand-inked painterly anime fantasy game background. Now radiant and hopeful, the lost city before it fell. Replace the eclipse with a tiny brilliant rising sun, golden rim light on great bells, ivory white embroidered gold fabric banners, clear crisp light blue sky, glowing peach clouds, doves above an intact bustling white city of bridges far below. Retain deep cool desaturated shadows in the lower third for character readability. No text, UI, characters, platforms or frames.

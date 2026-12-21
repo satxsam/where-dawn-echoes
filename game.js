@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id), canvas=document.querySelector('canvas')
 const source='<!doctype html>'+document.documentElement.outerHTML;
 const clone=v=>JSON.parse(JSON.stringify(v)), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const defaults={
- rules:{jump:735,speed:335,dash:190,echo:3,wind:1,damage:1},
+ rules:{shift:.5,jump:735,speed:335,dash:190,echo:3,wind:1,damage:1},
  // Platforms [left,top,width], spawns [kind,x,footY], bell and memory [x,footY].
  rooms:[
  {name:'The Sunken Walk',line:'We tied bells to the roofs so the boats could find us.',
@@ -13,7 +13,7 @@ const defaults={
  {name:'The Drowned Choir',line:'When the water took the street, he whistled all night.',
  ledges:[[185,425,250],[535,270,215],[860,415,285]],mobs:[['beetle',520,605],['bat',800,265],['bellguard',1050,605]],bell:[640,270],memory:[1040,380]},
  {name:'The Empty Ferry',line:'The ferryman heard him. So did the keeper of the tower.',
- ledges:[[80,355,215],[395,490,205],[705,340,215],[1000,480,230]],mobs:[['bat',370,250],['bat',970,285],['bellguard',810,605],['beetle',560,605]],bell:[1115,480],memory:[185,315]},
+ ledges:[[80,355,215],[395,490,205],[705,340,215],[1000,480,230]],mobs:[['bat',370,250],['bat',970,285],['hunter',810,605],['beetle',560,605]],bell:[1115,480],memory:[185,315]},
  {name:'The Last Bell',line:'I still whistle it sometimes. Just to see who answers.',
  ledges:[[120,415,245],[920,415,245]],mobs:[['warden',965,605]],bell:[640,605],memory:[640,245]}
  ]};
@@ -22,7 +22,7 @@ const floor=[0,605,1280], step=1/120, gold='#f8d594', mint='#94fff0', red='#ff69
 let mode='title',level=0,p,enemies,shots,fx,historyPath,ghost,ghostAt,clock=0,time=0,shake=0,stop=0,notice='',noticeT=0,damageFlash=0;
 let duet=false;
 const seals=[455,825];
-const onSeal=(a,x)=>a&&Math.abs(a.x-x)<65&&a.y>=598;
+const onSeal=(a,x)=>a&&a.dark===(x===seals[1])&&Math.abs(a.x-x)<65&&a.y>=598;
 const interlude=()=>level===4&&enemies[0]?.sealed;
 const puzzle=()=>level===2&&!enemies.length&&!duet||interlude();
 // Use the same interaction area for the prompt and the actual input.
@@ -31,7 +31,29 @@ function atBell(){
  return near(room().bell,82)||room().ledges.some(([x,y,w])=>
   y===by&&p.y===y&&bx>=x&&bx<=x+w&&p.x>=x-10&&p.x<=x+w+10);
 }
+const skyName=dark=>dark?'Dusk':'Dawn';
+const skyInk=dark=>dark?'#b6a6ff':gold;
+const shiftKey=()=>gamepad?'LB':'L';
+// 0 = common stone, 1 = sun, 2 = moon. Bind to the ledge index so edits travel with it.
+const worlds=[[1,2,0],[1,2,1,0],[1,0,2],[2,1,2,0],[1,2]];
+function solid(i,j,dark){return !worlds[i][j]||worlds[i][j]===(dark?2:1)}
+function shiftSky(){
+ if(p.shift>0)return;
+ p.dark=!p.dark;p.shift=rules().shift;p.wave=.36;stats.shifts++;
+ p.origin=[p.x,p.y-40];beat=0;nextNote=0;
+ burst(p.x,p.y-40,skyInk(p.dark),34,320);
+ tone(p.dark?620:196,.45,.14,'sine',p.dark?147:880);
+ if(!p.dark)chime(523);
+ for(const e of enemies){
+  if(e.kind==='hunter'){
+   e.phase='warn';e.timer=e.total=.72*rules().wind;e.dir=Math.sign(p.x-e.x)||1;
+   e.move=p.dark?'shot':'rush';
+  }
+ }
+}
 function duetHint(){
+ const wrong=seals.findIndex(x=>Math.abs(p.x-x)<65&&p.y>=598&&!onSeal(p,x));
+ if(wrong>=0)return 'Press '+shiftKey()+' to shift to '+skyName(wrong===1)+' for this circle.';
  const here=seals.findIndex(x=>onSeal(p,x));
  const path=ghost?ghost.slice(ghostAt):historyPath;
  const recorded=seals.map(x=>path.some(a=>onSeal(a,x)));
@@ -42,9 +64,9 @@ function duetHint(){
  if(ghost&&!recorded.some(Boolean))return 'No circles left in this replay. Wait for it to finish and try again.';
  if(recorded.some(Boolean)){
   const target=here>=0?1-here:recorded[0]?1:0;
-  return 'Run to the '+(target?'right':'left')+' floor circle and stay there.';
+  return 'Run to the '+(target?'right circle in Dusk':'left circle in Dawn')+' and stay there.   '+shiftKey()+'  Shift';
  }
- return 'Stand in a glowing floor circle. Your echo is recording.';
+ return 'Stand in the left circle in Dawn or the right in Dusk. Your echo is recording.';
 }
 let collected=[],stats,previous=null,selected=0,helpBack='title',winT=0,studioBack,debug=false;
 const room=()=>design.rooms[level], rules=()=>design.rules;
@@ -71,7 +93,11 @@ function score(){
  if(!ac||ac.currentTime<nextNote||mode!=='play')return;
  const bass=[73.42,58.27,87.31,65.4][Math.floor(beat/8)%4];
  if(beat%8===0){tone(bass,4,.13);tone(bass*1.5,3.8,.065)}
- if(beat%2===0)tone(motif[[0,2,1,3,2,1,0,4][beat/2%8]],1.9,.046);
+ if(p.dark){
+  if(beat%4===0){tone(bass*1.005,2.4,.105,'triangle');tone(bass*3,2.9,.046,'sine',bass*2.96)}
+  if(beat%8===7)tone(bass*6,.52,.045,'sine',bass*8);
+ }else if(beat%2===0)tone(motif[[0,2,1,3,2,1,0,4][beat/2%8]],1.9,.046);
+ if(!p.dark&&beat%4===1)tone(bass*6,1.65,.055,'triangle');
  if(level===4){tone(130,.28,.13,'triangle',39);tone(bass*2,.33,.05)}
  beat++;nextNote=ac.currentTime+(level===4?.29:.48);
 }
@@ -83,17 +109,18 @@ function burst(x,y,color,n=15,v=200){
  }
 }
 function enemy([kind,x,y]){
- const hp={beetle:3,bat:2,bellguard:5,warden:34}[kind];
- return {kind,x,y,hp,max:hp,home:y,dir:-1,timer:1.4,age:0,phase:'approach',cycle:0,flash:0,marked:0,echoHit:0,
- h:{beetle:47,bat:56,bellguard:92,warden:166}[kind],w:{beetle:33,bat:30,bellguard:36,warden:57}[kind]};
+ const hp={beetle:3,bat:2,bellguard:6,hunter:9,warden:36}[kind];
+ return {pools:kind==='warden'?[18,18]:null,kind,x,y,hp,max:hp,home:y,dir:-1,timer:1.4,age:0,phase:'approach',cycle:0,flash:0,marked:0,echoHit:0,
+ h:{beetle:47,bat:56,hunter:105,bellguard:92,warden:166}[kind],w:{beetle:33,bat:30,hunter:38,bellguard:36,warden:57}[kind]};
 }
 function start(i,fresh=false){
  if(fresh)collected=[];
  duet=false;level=i;mode='play';selected=0;clock=shake=stop=damageFlash=noticeT=winT=0;
- stats={room:room().name,seconds:0,hits:0,parries:0,echoes:0,echoDamage:0};
- p={x:105,y:605,dir:1,vy:0,on:true,air:1,coyote:.09,buffer:0,health:6,inv:0,dash:0,cool:0,swing:0,reload:0,id:0,charge:1,run:0};
+ stats={room:room().name,seconds:0,hits:0,parries:0,shifts:0,echoes:0,echoDamage:0};
+ p={shift:0,wave:0,dark:false,blade:false,x:105,y:605,dir:1,vy:0,on:true,air:1,coyote:.09,buffer:0,health:6,inv:0,dash:0,cool:0,swing:0,reload:0,id:0,charge:1,run:0};
  enemies=room().mobs.map(enemy);shots=[];fx=[];historyPath=[];ghost=null;beat=0;
  chime(motif[i]/2);
+ say(['Shift between Dawn and Dusk. Look for sun and moon marks.','The Hollow Singer only takes form in Dusk.','Dusk cuts through the Sentinel’s gilded armor.','The Mirror Hunter counters each shift.','Twin Regents  ·  Bring both to half strength, then break their seal.'][i],4);
 }
 function hurt(x){
  if(mode!=='play'||p.inv>0||p.dash>0)return;
@@ -102,15 +129,22 @@ function hurt(x){
  burst(p.x,p.y-32,red);tone(180,.32,.24,'triangle',38);
  if(p.health<=0){mode='dead';selected=0;previous=clone(stats)}
 }
-function wound(e,n,echo=false,reflected=false){
+function wound(e,n,echo=false,reflected=false,dark=p.dark){
  if(e.hp<=0||e.sealed)return;
- // Phase two: repeated real strikes close the visor until the Keeper attacks.
- if(e.kind==='warden'&&e.hp<=e.max/2&&!echo&&!reflected){
-  if(e.armored){tone(970,.16,.09);burst(e.x,e.y-64,mint,6,100);return}
-  e.chain=(e.chain||0)+1;
-  if(e.chain>=3){e.armored=true;say('Guard raised. Your echo can strike through it.',1.75)}
+ if(e.kind==='bat'&&!dark)return;
+ if(e.kind==='bellguard'&&!dark&&!reflected){
+  say('Gilded armor. Shift to Dusk to pierce it.',1.5);burst(e.x,e.y-50,gold,7);return;
  }
- if(echo)e.armored=false;
+ if(e.pools){
+  const k=Number(dark),other=1-k,limit=duet?0:9;
+  if(e.pools[k]<=limit){
+   say('Shift to '+skyName(!dark)+' to strike the other Regent.',1.6);return
+  }
+  n=Math.min(n,e.pools[k]-limit);
+  e.pools[k]-=n;
+  if(!e.pools[k]&&e.pools[other]>0)e.revive=10;
+  else if(e.pools[k]===9&&!duet&&e.pools[other]>9)say('One seal broken. Strike the '+skyName(!dark)+' Regent.',3);
+ }
  e.hp-=n;e.flash=.13;shake=Math.max(shake,4);stop=.046;
  if(echo)stats.echoDamage+=n;
  else p.charge=Math.min(1,p.charge+.19);
@@ -118,7 +152,7 @@ function wound(e,n,echo=false,reflected=false){
  if(e.kind==='warden'&&e.hp<=e.max/2&&e.hp+n>e.max/2){
   e.sealed=true;e.hp=e.max/2;e.timer=3.4;e.phase='sealed';e.x=640;e.y=382;
   ghost=null;historyPath=[];shots=[];p.charge=1;duet=false;
-  say('The Keeper has taken the song. Light both circles again.',4);
+  say('The Regents are sealed. Light both circles across worlds.',4);
   chime(110);burst(e.x,e.y-86,red,60,500)
  }
  if(e.hp<=0){burst(e.x,e.y-e.h*.5,gold,36,350);chime(220);shake=8}
@@ -128,8 +162,8 @@ function strike(a,echo){
  const tag=echo?'echoHit':'marked';
  for(const e of enemies){
   let d=(e.x-a.x)*a.dir;
-  if(e[tag]!==a.id&&d>=-e.w-12&&d<e.w+114&&e.y>=a.y-89&&e.y-e.h<=a.y+6){
-   e[tag]=a.id;wound(e,rules().damage,echo);
+  if(e[tag]!==a.id&&d>=-e.w-12&&d<e.w+(a.blade?151:114)&&e.y>=a.y-89&&e.y-e.h<=a.y+6){
+   e[tag]=a.id;wound(e,rules().damage*(a.blade?2:1),echo,false,a.blade);
   }
  }
  for(const b of shots){
@@ -137,7 +171,7 @@ function strike(a,echo){
    const target=enemies.filter(e=>e.hp>0).sort((u,v)=>Math.abs(u.x-b.x)-Math.abs(v.x-b.x))[0];
    if(!target)continue;
    const angle=Math.atan2(target.y-target.h/2-b.y,target.x-b.x);
-   b.friendly=true;b.vx=720*Math.cos(angle);b.vy=720*Math.sin(angle);
+   b.friendly=true;b.dark=a.dark;b.vx=720*Math.cos(angle);b.vy=720*Math.sin(angle);
    stats.parries++;burst(b.x,b.y,mint);chime(880);say('Return to sender',.75);
   }
  }
@@ -149,6 +183,13 @@ function fire(e,offset=0){
 function tickEnemy(e,dt){
  const boss=e.kind==='warden',bat=e.kind==='bat',small=e.kind==='beetle';
  const rage=boss&&e.hp<=e.max/2, dx=p.x-e.x,dist=Math.abs(dx);
+ if(bat&&!p.dark)return;
+ if(boss&&e.revive>0){
+  e.revive-=dt;
+  if(e.revive<=0&&e.pools.includes(0)){
+   e.pools[e.pools.indexOf(0)]=5;e.hp+=5;say('The other twin restored its fallen sibling.',2.5)
+  }
+ }
  e.age+=dt;e.timer-=dt;e.flash-=dt;
  if(e.sealed){
   e.y=365+Math.sin(e.age*2)*12;
@@ -165,8 +206,8 @@ function tickEnemy(e,dt){
    if(dist>(small?56:100))e.x=clamp(e.x+e.dir*dt*(small?103:rage?165:90),surface[0]+25,surface[0]+surface[2]-25);
   }
   if(e.timer<=0){
-   e.move=bat?'shot':small?'rush':boss&&e.cycle%3===2?'quake':dist>325?'shot':e.cycle%2?'rush':'slam';
-   e.cycle++;e.phase='warn';e.timer=e.total=(rage?.56:small?.62:.9)*rules().wind;
+   e.move=boss&&p.dark&&e.cycle%3!==2?'shot':bat?'shot':small?'rush':boss&&e.cycle%3===2?'quake':dist>325?'shot':e.cycle%2?'rush':'slam';
+   e.cycle++;e.phase='warn';e.timer=e.total=(rage?.56:small?.62:.9)*rules().wind*(boss&&e.pools[Number(!p.dark)]<e.pools[Number(p.dark)]?.78:1);
    e.target=p.x;
    if(boss)tone(85,e.timer,.18,'triangle',170);
   }
@@ -186,11 +227,16 @@ function tickEnemy(e,dt){
  }else if(e.phase==='recover'&&e.timer<=0){e.phase='approach';e.timer=rage?.45:small?1.3:1}
 }
 function snapshot(){
- const {x,y,dir,swing,id,run,on,dash}=p;return {x,y,dir,swing,id,run,on,dash};
+ const {x,y,dir,swing,id,run,on,dash,dark,blade}=p;return {x,y,dir,swing,id,run,on,dash,dark,blade};
 }
 function cast(replay){
  mode='play';p.charge=0;stats.echoes++;chime(587);burst(p.x,p.y-42,mint,28);
  if(replay){ghost=historyPath.slice();ghostAt=0;for(const e of enemies)e.echoHit=0}
+ else if(p.dark){
+  for(const e of enemies)if(Math.abs(e.x-p.x)<360)wound(e,5,false,false,true);
+  for(let i=0;i<24;i++)burst(p.x+Math.cos(i*.262)*315,p.y-44+Math.sin(i*.262)*230,skyInk(true),6);
+  shots=[];p.inv=.65;shake=10;tone(410,.72,.26,'triangle',38);say('Nightfall  ·  Nearby enemies struck');
+ }
  else {p.health=Math.min(6,p.health+2);p.inv=1.6;shots=shots.filter(b=>b.friendly);say('Shelter  ·  Two hearts restored')}
 }
 function tick(dt){
@@ -198,6 +244,8 @@ function tick(dt){
  if(mode!=='play')return;
  if(stop>0){stop-=dt;return}
  stats.seconds=clock+=dt;noticeT-=dt;damageFlash-=dt;shake=Math.max(0,shake-43*dt);
+ p.shift=Math.max(0,p.shift-dt);p.wave=Math.max(0,p.wave-dt);
+ if(hit('KeyL'))shiftSky();
  if(puzzle()&&!ghost)p.charge=1;
  if(hit('KeyQ')){
   if(p.charge>=1&&historyPath.length>20&&!ghost){mode='echo';selected=0;chime(392);return}
@@ -212,17 +260,17 @@ function tick(dt){
   p.vy=-rules().jump;p.buffer=p.coyote=0;p.on=false;p.dash=0;burst(p.x,p.y,mint,9,105);tone(260,.18,.075,'sine',550);
  }
  if(hit('ShiftLeft','ShiftRight','KeyK')&&p.cool<=0){
-  p.dash=.15;p.cool=.65;p.inv=Math.max(.22,p.inv);p.vy=0;tone(450,.19,.08,'triangle',55);
+  p.stride=rules().dash*(p.dark?1.45:1);p.dash=.15;p.cool=.65;p.inv=Math.max(.22,p.inv);p.vy=0;tone(450,.19,.08,'triangle',55);
  }
  if((held('KeyJ','KeyX')||hit('KeyJ','KeyX'))&&p.reload<=0){
-  p.reload=.325;p.swing=.22;p.id++;tone(710,.115,.068,'triangle',82);
+  p.blade=p.dark;p.reload=p.dark?.48:.26;p.swing=.22;p.id++;tone(p.dark?290:710,p.dark?.24:.115,.068,'triangle',82);
  }
- if(p.dash>0){p.x+=p.dir*rules().dash*dt/.15;burst(p.x,p.y-29,mint,2,90)}
+ if(p.dash>0){p.x+=p.dir*p.stride*dt/.15;burst(p.x,p.y-29,mint,2,90)}
  else{
   p.x+=dir*rules().speed*dt;p.run=dir?p.run+dt:0;
   const old=p.y;
-  p.vy+=dt*1820;p.y+=p.vy*dt;p.on=false;
-  for(const [x,y,w] of [...room().ledges,floor]){
+  p.vy+=dt*(p.dark?1820:1580);p.y+=p.vy*dt;p.on=false;
+  for(const [x,y,w] of [...room().ledges.filter((_,j)=>solid(level,j,p.dark)),floor]){
    if(old<=y&&p.y>=y&&p.x>=x-10&&p.x<=x+w+10){
     if(p.vy>380)burst(p.x,y,gold,7,78);
     p.on=true;p.y=y;p.vy=0;p.air=1;p.coyote=.09;
@@ -239,7 +287,7 @@ function tick(dt){
  for(const b of shots){
   b.x+=dt*b.vx;b.y+=dt*b.vy;
   if(b.friendly){
-   for(const e of enemies)if(e.hp>0&&Math.abs(e.x-b.x)<e.w+10&&Math.abs(e.y-e.h/2-b.y)<e.h/2+10){wound(e,3,false,true);b.dead=true;break}
+   for(const e of enemies)if(e.hp>0&&Math.abs(e.x-b.x)<e.w+10&&Math.abs(e.y-e.h/2-b.y)<e.h/2+10){wound(e,3,false,true,b.dark);b.dead=true;break}
   }else if(Math.abs(b.x-p.x)<26&&Math.abs(b.y-p.y+34)<40){hurt(b.x);b.dead=true}
  }
  shots=shots.filter(b=>!b.dead&&b.x>-20&&b.x<1300&&b.y>0&&b.y<655);
@@ -254,7 +302,7 @@ function tick(dt){
   duet=true;chime(440);chime(659,.15);
   if(interlude()){
    const boss=enemies[0];boss.sealed=false;boss.y=boss.home;boss.timer=.85;boss.phase='approach';
-   boss.cycle=2;shots=[];p.charge=1;shake=10;burst(640,500,mint,60,520);say('Flood tide. Your echo can break his guard.',3);
+   boss.cycle=2;shots=[];p.charge=1;shake=10;burst(640,500,mint,60,520);say('Defeat both within ten seconds. Echoes keep their original world.',3);
   }else say('The choir remembers. Ring the bell above.',4);
   seals.forEach(x=>burst(x,600,mint,40,400));
  }
@@ -266,7 +314,7 @@ function tick(dt){
   collected[level]=true;chime(motif[level]*2);burst(p.x,p.y-42,gold,26);say(room().line,4);
  }
  if(hit('KeyE')){
-  if(puzzle())say('Bell locked. Light both floor circles together using Reprise.',3);
+  if(puzzle())say('Use Reprise to light Dawn on the left and Dusk on the right.',3);
   else if(enemies.length)say('Bell locked. Defeat the remaining guards.',3);
   else if(!atBell())say('Move closer to the glowing bell.',2);
   else{

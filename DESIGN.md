@@ -6,7 +6,9 @@ The design question was whether a player could cooperate with someone who no lon
 
 The first two rooms teach the verbs. In the third, a single body cannot occupy both circles. The player must understand when the recorded path starts. The final fight asks for that same action under fire. A player who prefers healing can still complete the puzzle because the recorder recharges for free there.
 
-Each sample stores the hero pose and attack ID. A replay follows saved positions, so moving enemies can escape a formerly successful attack. Each enemy remembers the last live and replayed attacks separately. Hit stop pauses the simulation, including the recording. On entering the boss interlude the old recording is cleared, including a replay that might have dealt the triggering hit. A test covers that transition.
+On the dawn-dusk branch the two circles belong to different worlds. The same recording can touch both, but the live player and replay still need to light them together. The left circle responds only to Dawn and the right only to Dusk.
+
+Each sample stores the hero pose, world, blade and attack ID. A strike keeps the world where it started even if the player shifts during the swing. A dash similarly keeps its initial length. The two Regents share a position and counter with different moves. Their health is tracked separately, so an echo can attack one while the player attacks the other. A replay follows saved positions, so moving enemies can escape a formerly successful attack. Each enemy remembers the last live and replayed attacks separately. Hit stop pauses the simulation, including the recording. On entering the boss interlude the old recording is cleared, including a replay that might have dealt the triggering hit. A test covers that transition.
 
 ## What AI contributed
 

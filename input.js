@@ -59,7 +59,7 @@ function pollPad(){
   if(btn(12)||pad.axes[1]<-.5)down.add('ArrowUp');
   if(btn(13)||pad.axes[1]>.5)down.add('ArrowDown')
  }
- for(const [i,k] of [[0,'Space'],[1,'KeyK'],[2,'KeyJ'],[3,'KeyE'],[5,'KeyQ'],[9,'Escape']]){
+ for(const [i,k] of [[0,'Space'],[1,'KeyK'],[2,'KeyJ'],[3,'KeyE'],[4,'KeyL'],[5,'KeyQ'],[9,'Escape']]){
   if(btn(i))down.add(k)
  }
  for(const k of down)if(!padKeys.has(k)){gamepad=true;unlock();press(k)}

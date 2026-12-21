@@ -78,7 +78,7 @@ function title(){
  line(168,163,255,163,gold);line(396,163,483,163,gold);
  diamond(168,163,6,gold);diamond(483,163,6,gold);
  label('LAST BELL',x,242,94,white,'center',1.5);
- ornament(x,316,185);
+ label('DAWN   &   DUSK',x,317,23,gold,'center',5);
  menu([['Begin journey',()=>start(0,true)],['How to play',help],['Design studio',studio]],x,409,61);
  label(gamepad?'D-PAD   SELECT      /      A   CONFIRM':'↑ ↓   SELECT      /      ENTER   CONFIRM',x,655,14,'#c2c3b6','center',2,true);controls()
 }
@@ -86,22 +86,43 @@ function platform([x,y,w]){
  let h=clamp(w*.22,58,126);
  art('ledge',x+w/2,y+h*.716,h,false,w+4)
 }
-function backdrop(i,cam){
+function sigil(x,y,dark,scale=1){
+ c.save();c.translate(x,y);c.scale(scale,scale);
+ const col=skyInk(dark);
+ circle(0,0,16,'#05111deb');circle(0,0,16,col,false,1);
+ if(dark){circle(0,0,10,col);circle(4,-3,9,ink)}
+ else{
+  circle(0,0,6,col);
+  for(let j=0;j<8;j++){c.rotate(Math.PI/4);line(8,0,12,0,col,2)}
+ }
+ c.restore()
+}
+function sky(i,cam,dark){
  c.save();
- c.filter=['none','hue-rotate(22deg)','none','hue-rotate(-18deg)','none'][i];
- c.drawImage(i===2?images.choir:i===4?images.tower:images.city,-50-cam,-42,1380,780);c.restore();
- rect(0,0,W,H,'#06182c49');
- veil(0,0,0,200,'#020812d9','transparent');
+ if(dark)c.filter=['none','hue-rotate(22deg)','none','hue-rotate(-18deg)','none'][i];
+ const name=(dark?'':'day')+(i===2?'choir':i===4?'tower':'city');
+ c.drawImage(images[name],-50-cam,-42,1380,780);c.restore();
+ rect(0,0,W,H,dark?'#07152b58':'#39214124');
+ veil(0,0,0,200,'#020812ef','transparent');
  veil(0,720,0,350,'#030913ed','transparent');
+}
+function backdrop(i,cam,edit){
+ const dark=edit?previewDark:p.dark;
+ if(!edit&&p.wave>0){
+  sky(i,cam,!dark);
+  const [x,y]=p.origin,r=65+1470*(1-p.wave/.36);
+  c.save();c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.clip();sky(i,cam,dark);c.restore();
+  circle(x,y,r,skyInk(dark),false,3);circle(x,y,r-14,'#ffffff66',false,1)
+ }else sky(i,cam,dark);
  for(const x of [46,1234]){
   art('lamp',x-cam*1.5,606,223);glow(x-cam*1.5,436,76,'#ffb84096')
  }
  for(const x of [-5,638])platform([x,605,648]);
 }
 function feather(x,y){
- c.save();c.translate(x,y+Math.sin(time*3)*4);glow(0,0,41,'#ffe58cbe');c.rotate(.52);
+ c.save();c.translate(x,y+Math.sin(time*3)*4);glow(0,0,35,'#392037f0');glow(0,0,45,'#ffe58c88');c.rotate(.52);
  c.fillStyle='#ffedb6';c.beginPath();c.moveTo(0,-23);c.quadraticCurveTo(18,0,0,14);
- c.lineTo(-7,6);c.lineTo(-2,7);c.quadraticCurveTo(-15,-1,0,-23);c.fill();
+ c.lineTo(-7,6);c.lineTo(-2,7);c.quadraticCurveTo(-15,-1,0,-23);c.fill();c.strokeStyle='#995a20';c.lineWidth=1.4;c.stroke();
  line(0,-12,0,21,'#87623a',1.5);c.restore()
 }
 function shrine(r,active){
@@ -111,28 +132,34 @@ function shrine(r,active){
 }
 function player(a,spirit=false){
  c.save();
- if(spirit){c.globalAlpha=.68;c.filter='brightness(1.8) hue-rotate(135deg)';glow(a.x,a.y-35,75,mint)}
+ if(spirit){c.globalAlpha=.76;c.filter=a.dark?'brightness(1.7) hue-rotate(254deg)':'sepia(1) brightness(1.6)';glow(a.x,a.y-35,75,skyInk(a.dark))}
  else if(a.inv>0&&Math.floor(time*12)%2)c.globalAlpha=.55;
  const attack=a.swing>0||a.dash>0,run=a.run&&a.on;
  let y=a.y-(run?Math.abs(Math.sin(a.run*17))*7:0);
+ if(spirit)sigil(a.x,a.y-99,a.dark,.78);
  if(a.on)glow(a.x,a.y,31,'#050509af');
  if(attack)art('thrust',a.x+a.dir*14,y,69,a.dir<0);
  else if(run||!a.on)art('run',a.x,y,76,a.dir<0,0,a.on?.09*Math.sin(a.run*17):-.15*a.dir);
  else art('idle',a.x,y,81+Math.sin(time*3)*1.3,a.dir<0);
  if(a.swing>0){
   const t=(.22-a.swing)/.22;
-  c.translate(a.x,a.y-43);c.scale(a.dir,1);c.rotate((a.id%2?1:-1)*(t-.5)*1.9);
-  c.globalAlpha*=Math.sin(t*Math.PI);c.fillStyle=spirit?mint:'#ffefbb';
-  c.shadowColor=spirit?mint:gold;c.shadowBlur=14;c.beginPath();c.moveTo(42,-87);
+  c.translate(a.x,a.y-43);c.scale(a.dir*(a.blade?1.3:1),1);c.rotate((a.id%2?1:-1)*(t-.5)*1.9);
+  c.globalAlpha*=Math.sin(t*Math.PI);c.fillStyle=a.blade?'#d1acff':'#ffefbb';
+  c.shadowColor=skyInk(a.blade);c.shadowBlur=14;c.beginPath();c.moveTo(42,-87);
   c.bezierCurveTo(140,-66,148,56,36,77);c.bezierCurveTo(126,44,120,-56,42,-87);c.fill()
  }
  c.restore();
- if(debug&&!spirit){box(a.x-16,a.y-65,32,65,mint);if(a.swing>=.075)box(a.x+(a.dir<0?-114:-12),a.y-89,126,95,gold)}
+ if(debug&&!spirit){box(a.x-16,a.y-65,32,65,mint);if(a.swing>=.075)box(a.x+(a.dir<0?-(a.blade?151:114):-12),a.y-89,a.blade?163:126,95,gold)}
 }
 function box(x,y,w,h,color){c.strokeStyle=color;c.lineWidth=1.5;c.strokeRect(x,y,w,h)}
 function monster(e,edit=false){
  const {x,y,w,h,kind,phase,move,dir}=e, warn=phase==='warn',active=phase==='attack';
  const boss=kind==='warden',bat=kind==='bat',s=warn?1-e.timer/e.total:0;
+ const dark=edit?previewDark:p.dark;
+ if(bat&&!dark){
+  c.save();c.globalAlpha=.38;c.filter='brightness(0.1)';art('bat',x,y,h,dir>0);c.restore();
+  sigil(x,y-h-21,true,.94);return
+ }
  if(warn||active){
   const color=active?'#ffdbc4a8':'rgba(255,53,73,'+(.17+s*.26)+')';
   if(move==='quake'){
@@ -148,11 +175,13 @@ function monster(e,edit=false){
   if(warn){glow(x,y-h-24,26,red);label('!',x,y-h-24,30)}
  }
  c.save();
- if(e.flash>0)c.filter='brightness(3)';else if(kind==='bellguard')c.filter='hue-rotate(256deg)';
+ if(e.flash>0)c.filter='brightness(3)';else if(kind==='bellguard'||boss)c.filter=dark?'hue-rotate(250deg) saturate(1.4)':'sepia(.85) brightness(1.32) saturate(1.6)';
+ else if(kind==='hunter')c.filter=dark?'hue-rotate(215deg)':'hue-rotate(335deg)';
  const angle=warn?dir*-.19*s:active?dir*.27:phase==='recover'?dir*.13:0;
- art(kind==='bellguard'?'warden':kind,x,y,h+(bat?Math.sin(time*12)*7:Math.sin(time*3)*2),dir>0,0,angle);
+ art(kind==='bellguard'||kind==='hunter'?'warden':kind,x,y,h+(bat?Math.sin(time*12)*7:Math.sin(time*3)*2),dir>0,0,angle);
  c.restore();
- if(e.armored||e.sealed){
+ if(kind==='bellguard'&&!dark)sigil(x+41,y-h-4,true,.9);
+ if(e.sealed){
   circle(x,y-85,104,'#a6f6ff99',false,3);
   for(let j=0;j<6;j++){const a=j*Math.PI/3+time;diamond(x+104*Math.cos(a),y-85+104*Math.sin(a),11,mint)}
  }
@@ -164,19 +193,33 @@ function hud(){
  for(let i=0;i<6;i++){diamond(54+i*31,48,19,gold);diamond(54+i*31,48,15,i<p.health?'#eb5556':ink);if(i<p.health)diamond(51+i*31,45,5,white)}
  rect(42,77,180,4,'#041820');rect(42,77,p.charge*180,4,mint);
  label(ghost?'REPLAYING':p.charge>=1?(gamepad?'RB   ECHO READY':'Q   ECHO READY'):'ECHO',42,99,14,mint,'left',2,true);
+ const skyColor=skyInk(p.dark);
+ sigil(282,49,p.dark,1.12);
+ label(skyName(p.dark).toUpperCase(),315,40,20,skyColor,'left',2);
+ label(shiftKey()+'   SHIFT',315,65,14,white,'left',1,true);
+ rect(263,79,143,3,ink);rect(263,79,143*(1-p.shift/rules().shift),3,skyColor);
  label('0'+(level+1)+'    /    05',640,32,14,gold,'center',3,true);
  label(room().name,640,67,29,white,'center',2);
  feather(1000,49);label(collected.filter(Boolean).length+' / 5',1055,49,22);
  label('Ⅱ',1218,49,20);button(1218,49,65,65,pause);
  if(boss&&!boss.sealed){
-  label(boss.sealed?'THE STOLEN SONG':boss.hp>boss.max/2?'THE FERRY KEEPER':'THE FERRY KEEPER   ·   FLOOD TIDE',640,646,16,gold,'center',3,true);
-  rect(354,663,572,8,ink);rect(354,663,572*boss.hp/boss.max,8,'#ed5754');diamond(640,667,9,gold);
+  veil(0,606,0,640,'transparent','#030d18ea');
+  for(let j=0;j<2;j++){
+   const x=j?843:437,hp=boss.pools[j],col=skyInk(j);
+   label((j?'DUSK':'DAWN')+' REGENT   '+hp+' / 18',x,643,16,col,'center',2,true);
+   rect(x-160,661,320,8,ink);rect(x-160,661,320*hp/18,col);
+   if(!duet)diamond(x,665,9,white);
+   if(j===Number(p.dark))sigil(x-148,640,p.dark,.71)
+  }
+  if(boss.revive>0)label('Revival in '+Math.ceil(boss.revive)+' s',640,605,21,white);
  }
  let hint=['A D   Move      SPACE   Double jump      J   Strike      SHIFT   Dash      E   Ring',
  'Strike a violet shot to send it back.      Q   Call your echo',
  'Dash through red attacks. Your echo can repeat a full combo.',
  'Q   Freeze time and choose a spirit action.',''][level];
+ if(!p.dark&&enemies.some(e=>e.kind==='bat'||e.kind==='bellguard'))hint=shiftKey()+'   Shift to Dusk to strike moon-marked enemies.';
  if(!enemies.length)hint='Reach the glowing bell and press E';
+ if(!enemies.length&&level===0&&!atBell())hint='Reach the bell and press E.   '+shiftKey()+'   Shift to change which ledges are solid.';
  if(puzzle())hint=duetHint();
  if(atBell()){
   const state=puzzle()?'Locked  ·  Light both circles':enemies.length?'Locked  ·  Defeat the guards':gamepad?'Y   ·   Ring':'E   ·   Ring';
@@ -185,22 +228,35 @@ function hud(){
  }
  if(noticeT>0){rect(235,120,810,46,'#05121ae0');label(gamepad?notice.replace('press E','press Y'):notice,640,144,21,gold)}
  if(gamepad)hint=hint.replace('A D   Move      SPACE   Double jump      J   Strike      SHIFT   Dash      E   Ring','Stick   Move      A   Double jump      X   Strike      B   Dash      Y   Ring').replace('press E','press Y').replace('Q and J','RB and X').replace('Q   ','RB   ');
- if(hint)veil(0,632,0,682,'transparent','#020d19e8');
+ if(hint)veil(0,608,0,665,'transparent','#020d19e8');
  label(hint,640,663,19,white,'center',.35,true);
  label(gamepad?'START   Pause      ·      TAB   Studio': 'ESC   Pause      ·      H   Controls      ·      TAB   Studio',640,697,15,dim,'center',1,true)
 }
 function world(edit=null){
  const r=edit||room();
- backdrop(edit?editIndex:level,edit?0:(p.x-640)*.055);
+ backdrop(edit?editIndex:level,edit?0:(p.x-640)*.055,edit);
  if(!edit)c.save();
  if(!edit&&shake>0)c.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
- r.ledges.forEach(platform);shrine(r,!edit&&!enemies.length&&!puzzle());
+ r.ledges.forEach((ledge,j)=>{
+  const i=edit?editIndex:level,side=worlds[i][j],[x,y,w]=ledge;
+  const active=solid(i,j,edit?previewDark:p.dark);
+  c.save();
+  if(!active)c.globalAlpha=.17;
+  else if(side===2)c.filter='hue-rotate(221deg) saturate(1.6)';
+  platform(ledge);c.restore();
+  if(side){
+   c.save();if(!active)c.setLineDash([8,8]);
+   line(x,y,x+w,y,skyInk(side===2),active?4:2);c.restore();
+   sigil(x+26,y+20,side===2,.85)
+  }
+ });
+ shrine(r,!edit&&!enemies.length&&!puzzle());
  if(!edit&&puzzle()){
   for(const x of seals){
    const lit=onSeal(p,x)||onSeal(ghost?.[ghostAt],x);
-   glow(x,595,lit?106:65,lit?mint:'#8ef9ff77');
-   c.save();c.translate(x,599);c.scale(1,.24);circle(0,0,63,lit?white:mint,false,6);c.restore();
-   label(lit?'♫':'♪',x,495,34,lit?white:mint)
+   const color=skyInk(x===seals[1]);glow(x,595,lit?106:65,lit?color:color+'77');
+   c.save();c.translate(x,599);c.scale(1,.24);circle(0,0,63,lit?white:color,false,6);c.restore();
+   sigil(x,497,x===seals[1],1.2);if(lit)label('♫',x+37,497,28,color)
   }
  }
  if(edit||!collected[level])feather(...r.memory);
@@ -228,16 +284,17 @@ function overlay(){
  rect(0,0,W,H,mode==='echo'?'#02121bc9':'#030c13e3');
  if(mode==='help'){
   label('Field guide',640,94,50);ornament(640,145,150);
-  const rows=gamepad?[['Stick   /   D-pad','Move across the rooftops'],['A  × 2','Jump, then jump again in midair'],['B','Dash through an attack unharmed'],['X','Hold to strike. Hit incoming shots to reflect them.'],['RB','Freeze time. X replays attacks and B heals.'],['Y','Ring the bell after defeating every guard'],['Tab   (keyboard)','Open the studio'],['Start','Pause or resume']]:[['A  D   /   ←  →','Move across the rooftops'],['Space  × 2','Jump, then jump again in midair'],['Shift   /   K','Dash through an attack unharmed'],['J   /   X','Hold to strike. Hit incoming shots to reflect them.'],['Q','Freeze time. Replay your attacks or heal.'],['E','Ring the bell after defeating every guard'],['Tab   /   R','Open the studio or restart this room'],['Esc   /   M   /   F','Pause, mute or toggle fullscreen']];
+  const rows=gamepad?[['Stick   /   D-pad','Move across the rooftops'],['A  × 2','Jump, then jump again in midair'],['B','Dash through an attack unharmed'],['X','Hold to strike. Hit incoming shots to reflect them.'],['RB','Freeze time. X replays. B heals in Dawn or blasts in Dusk.'],['Y','Ring the bell after defeating every guard'],['Tab   (keyboard)','Open the studio'],['Start','Pause or resume']]:[['A  D   /   ←  →','Move across the rooftops'],['Space  × 2','Jump, then jump again in midair'],['Shift   /   K','Dash through an attack unharmed'],['J   /   X','Hold to strike. Hit incoming shots to reflect them.'],['Q','Freeze time. Replay, heal in Dawn or blast in Dusk.'],['E','Ring the bell after defeating every guard'],['Tab   /   R','Open the studio or restart this room'],['Esc   /   M   /   F','Pause, mute or toggle fullscreen']];
   rows.forEach(([a,b],i)=>{label(a,460,202+i*45,20,gold,'right');label(b,510,202+i*45,21,white,'left')});
-  label('Find a feather on each roof to hear the full song.',640,580,21,mint);
+  label(shiftKey()+'   Shift worlds   ·   Dawn lifts your jump. Dusk extends your dash and doubles damage.',640,568,20,gold);
+  label('Match the sun or moon to stand on a ledge. Reprise remembers every shift.',640,600,19,mint);
   menu([['Return',backHelp]],640,648);return
  }
  if(mode==='echo'){
   art('spirit',640,220,110);label('An echo answers',640,275,49);ornament(640,328,170);
-  menu([[gamepad?'X   ·   Reprise':'J   ·   Reprise',()=>cast(true)],[gamepad?'B   ·   Shelter':'K   ·   Shelter',()=>cast(false)]],640,395,68);
+  menu([[gamepad?'X   ·   Reprise':'J   ·   Reprise',()=>cast(true)],[(gamepad?'B':'K')+'   ·   '+(p.dark?'Nightfall':'Shelter'),()=>cast(false)]],640,395,68);
   const hits=new Set(historyPath.filter(a=>a.swing>0).map(a=>a.id)).size;
-  label(selected?'Restore two hearts, clear projectiles and gain a moment of safety.':
+  label(selected?(p.dark?'Blast nearby enemies for 5 damage and clear projectiles.':'Restore two hearts, clear projectiles and gain a moment of safety.'):puzzle()?'Reprise plays both worlds. Keep one circle lit while your echo lights the other.':
   'Repeat the last '+(historyPath.length*step).toFixed(1)+' s along the teal path, including '+hits+' sword strikes.',640,553,22,mint);
   label(gamepad?'START    Cancel':'ESC    Cancel',640,637,17,dim);return
  }
