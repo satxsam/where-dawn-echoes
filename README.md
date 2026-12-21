@@ -84,9 +84,9 @@ Reprise plays back your recorded world as well as your position and attacks. The
 
 Use the Dawn / Dusk preview button to compare layouts. The preview does not change the starting world. Try shortening the world shift cooldown while keeping the attack warnings the same.
 
-## Source and sharing
+## Browser source and sharing
 
-- **index.html** is the generated release. Edit the sources below and rebuild it.
+- **index.html** is the generated browser release. Edit the sources below and rebuild it.
 - **game.js** holds room layouts, enemy decisions, the 120 Hz simulation, replay history and synthesized music.
 - **renderer.js** contains Canvas 2D drawing, atlas frames, effects, HUD and menus.
 - **studio.js**, **input.js** and **template.html** handle editing, exporting, player input and page layout.
@@ -94,7 +94,7 @@ Use the Dawn / Dusk preview button to compare layouts. The preview does not chan
 
 With Node.js 18 or later in this folder, run `node test.mjs` and `node build.mjs`. No npm install. The tests run a deterministic simulation including scripted clears of the default rooms. Changes to timing or layouts may require updating the scripted inputs. Browser rendering, input hardware and balance need separate playtests.
 
-Share just index.html to play, or send the source ZIP and extract first. To publish from the local Git checkout, create an empty repository on GitHub, copy its URL, then run `git remote add origin YOUR_REPO_URL` and `git push -u origin main`. For a hosted game, serve the repository root as a static site. The ZIP is a source snapshot. A Git bundle can be cloned with `git clone where-dawn-echoes-dawn-dusk.bundle where-dawn-echoes-dawn-dusk` to keep commit history.
+Share **index.html** on its own for offline browser play. The [main branch](https://github.com/satxsam/where-dawn-echoes/tree/main) includes both the Godot and browser sources. For a native desktop copy, use the build instructions above. The generated Windows executable and Mac app stay outside Git.
 
 ## License
 
