@@ -14,7 +14,7 @@ const defaults={
  ledges:[[185,425,250],[535,270,215],[860,415,285]],mobs:[['beetle',520,605],['bat',800,265],['bellguard',1050,605]],bell:[640,270],memory:[1040,380]},
  {name:'The Empty Ferry',line:'The ferryman heard him. So did the keeper of the tower.',
  ledges:[[80,355,215],[395,490,205],[705,340,215],[1000,480,230]],mobs:[['bat',370,250],['bat',970,285],['hunter',810,605],['beetle',560,605]],bell:[1115,480],memory:[185,315]},
- {name:'The Last Bell',line:'I still whistle it sometimes. Just to see who answers.',
+ {name:'The High Belfry',line:'I still whistle it sometimes. Just to see who answers.',
  ledges:[[120,415,245],[920,415,245]],mobs:[['warden',965,605]],bell:[640,605],memory:[640,245]}
  ]};
 let design=JSON.parse($('build').textContent)||clone(defaults);

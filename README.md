@@ -1,8 +1,10 @@
-# The Last Bell — Dawn & Dusk
+# Where Dawn Echoes — Dawn & Dusk
+
+*Working title for an AI-assisted game design demo.*
 
 An owl, five roofs, and a ferry that has stopped answering. A short offline action platformer about playing alongside your own recent past.
 
-![The Last Bell](art/cover.webp)
+![Where Dawn Echoes](art/cover.webp)
 
 ## Play
 
@@ -61,7 +63,7 @@ Use the Dawn / Dusk preview button to compare layouts. The preview does not chan
 
 With Node.js 18 or later in this folder, run `node test.mjs` and `node build.mjs`. No npm install. The tests run a deterministic simulation including scripted clears of the default rooms. Changes to timing or layouts may require updating the scripted inputs. Browser rendering, input hardware and balance need separate playtests.
 
-Share just index.html to play, or send the source ZIP and extract first. To publish from the local Git checkout, create an empty repository on GitHub, copy its URL, then run `git remote add origin YOUR_REPO_URL` and `git push -u origin main`. For a hosted game, serve the repository root as a static site. The ZIP is a source snapshot. A Git bundle can be cloned with `git clone the-last-bell-dawn-dusk.bundle the-last-bell-dawn-dusk` to keep commit history.
+Share just index.html to play, or send the source ZIP and extract first. To publish from the local Git checkout, create an empty repository on GitHub, copy its URL, then run `git remote add origin YOUR_REPO_URL` and `git push -u origin main`. For a hosted game, serve the repository root as a static site. The ZIP is a source snapshot. A Git bundle can be cloned with `git clone where-dawn-echoes-dawn-dusk.bundle where-dawn-echoes-dawn-dusk` to keep commit history.
 
 ## License
 

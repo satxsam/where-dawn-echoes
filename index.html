@@ -24,7 +24,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 -->
 <meta charset="utf-8">
-<title>The Last Bell — Dawn &amp; Dusk</title>
+<title>Where Dawn Echoes — Dawn &amp; Dusk</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box}body{margin:0;display:grid;place-items:center;height:100dvh;background:#03080c;color:#fff4d6;font-family:Georgia,serif}
@@ -42,7 +42,7 @@ input[type=checkbox]{width:1.25cqw;height:1.25cqw;accent-color:#ffd995;vertical-
 #stats,#ref{font-size:1.01cqw;margin:.65cqw 0;color:#8ce3d9}#ref{color:#ecd196}#stats{border-top:1px solid #45606a;padding-top:.7cqw}button:disabled{opacity:.45}
 #stage{margin-bottom:1cqw}#note{color:#8ce3d9;margin-top:.7cqw}
 </style></head>
-<body><main><canvas width="1280" height="720" aria-label="The Last Bell. Enter to play. H for controls. Tab for studio.">The Last Bell</canvas>
+<body><main><canvas width="1280" height="720" aria-label="Where Dawn Echoes. Enter to play. H for controls. Tab for studio.">Where Dawn Echoes</canvas>
 <section id="studio">
 <div><div class="row"><h1>Design studio</h1><button id="sky">Dawn ⇄</button><select id="room" aria-label="Encounter"></select><button id="test" class="primary">▶ Playtest</button></div>
 <div id="stage"></div>
@@ -75,7 +75,7 @@ const defaults={
  ledges:[[185,425,250],[535,270,215],[860,415,285]],mobs:[['beetle',520,605],['bat',800,265],['bellguard',1050,605]],bell:[640,270],memory:[1040,380]},
  {name:'The Empty Ferry',line:'The ferryman heard him. So did the keeper of the tower.',
  ledges:[[80,355,215],[395,490,205],[705,340,215],[1000,480,230]],mobs:[['bat',370,250],['bat',970,285],['hunter',810,605],['beetle',560,605]],bell:[1115,480],memory:[185,315]},
- {name:'The Last Bell',line:'I still whistle it sometimes. Just to see who answers.',
+ {name:'The High Belfry',line:'I still whistle it sometimes. Just to see who answers.',
  ledges:[[120,415,245],[920,415,245]],mobs:[['warden',965,605]],bell:[640,605],memory:[640,245]}
  ]};
 let design=JSON.parse($('build').textContent)||clone(defaults);
@@ -462,10 +462,10 @@ function title(){
  c.drawImage(images.cover,0,0,W,H);
  veil(0,0,750,0,'#01081188','transparent');dust();
  const x=327;
- label('T H E',x,163,27,gold,'center',5);
+ label('WHERE',x,163,26,gold,'center',6);
  line(168,163,255,163,gold);line(396,163,483,163,gold);
  diamond(168,163,6,gold);diamond(483,163,6,gold);
- label('LAST BELL',x,242,94,white,'center',1.5);
+ label('DAWN ECHOES',x,239,69,white,'center',1.5);
  label('DAWN   &   DUSK',x,317,23,gold,'center',5);
  menu([['Begin journey',()=>start(0,true)],['How to play',help],['Design studio',studio]],x,409,61);
  label(gamepad?'D-PAD   SELECT      /      A   CONFIRM':'↑ ↓   SELECT      /      ENTER   CONFIRM',x,655,14,'#c2c3b6','center',2,true);controls()
@@ -763,7 +763,7 @@ $('undo').onclick=()=>{if(undoStack.length){[design,editIndex]=undoStack.pop();s
 $('save').onclick=()=>{
  const html=source.replace(/(<script type="application\/json" id="build">)[^<]+/,(_,tag)=>tag+JSON.stringify(design));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
- a.download='The Last Bell - Dawn and Dusk remix.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ a.download='Where Dawn Echoes - Dawn and Dusk remix.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 };
 function handles(r){
  return [...r.ledges.map(a=>({a,x:a[0]+a[2]/2,y:a[1]+14,kind:'ledge'})),
