@@ -1,4 +1,20 @@
 // The workbench operates on the same data as the live simulation.
+const styleNames={cel:'Blender · Cel',model:'Blender · Studio',illustrated:'Illustrated'};
+let styleHint=0;
+const rulesAndRooms=()=>JSON.stringify([design.rules,design.rooms]);
+function chooseStyle(name){
+ design.style=name;
+ for(const b of $('styles').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.style===name));
+ if(mode==='play')styleHint=time+1.5
+}
+for(const [key,name] of Object.entries(styleNames)){
+ const b=document.createElement('button');b.textContent=name;b.dataset.style=key;
+ b.onclick=()=>chooseStyle(key);$('styles').append(b)
+}
+chooseStyle(design.style||'cel');
+function cycleStyle(){
+ const names=Object.keys(styleNames);chooseStyle(names[(names.indexOf(design.style)+1)%names.length])
+}
 let baseline=null;
 let editIndex=0,drag=null,undoStack=[],original,changed=false;
 const fields=[['shift','World shift cooldown',.2,1.5,.05,' s'],
@@ -17,7 +33,7 @@ function remember(){undoStack.push([clone(design),editIndex]);if(undoStack.lengt
 function sync(){
  $('room').value=editIndex;
  fields.forEach(([id,,,,,unit])=>{$(id).value=design.rules[id];$('v'+id).value=design.rules[id]+unit});
- changed=JSON.stringify(design)!==original;
+ changed=rulesAndRooms()!==original;
  $('undo').disabled=!undoStack.length;
  $('close').textContent=changed?'Apply · Tab':'Back · Tab';
  const r=rules();
@@ -33,13 +49,13 @@ function studio(){
  if(mode==='play'||mode==='paused'||mode==='echo')previous=clone(stats);
  previewDark=mode==='title'?false:!!p?.dark;
  $('sky').textContent=skyName(previewDark)+' ⇄';
- studioBack=mode;mode='studio';editIndex=level;original=JSON.stringify(design);undoStack=[];keys.clear();
+ studioBack=mode;mode='studio';editIndex=level;original=rulesAndRooms();undoStack=[];keys.clear();
  $('studio').className='open';$('stage').append(canvas);sync();
 }
 function leave(test=false){
  drag=null;$('studio').className='';document.querySelector('main').prepend(canvas);
  mode=studioBack;keys.clear();taps.clear();
- if(test||changed)start(editIndex);else if(mode==='play')mode='paused';
+ if(test||changed)start(editIndex);
  selected=0;
 }
 $('pin').onclick=()=>{baseline=baseline?null:clone(previous);sync()};
@@ -48,7 +64,7 @@ $('close').onclick=()=>leave();$('test').onclick=()=>leave(true);
 $('debug').onchange=()=>debug=$('debug').checked;
 $('reset').onclick=()=>{remember();design.rooms[editIndex]=clone(defaults.rooms[editIndex]);sync()};
 $('rules').onclick=()=>{remember();design.rules=clone(defaults.rules);sync()};
-$('undo').onclick=()=>{if(undoStack.length){[design,editIndex]=undoStack.pop();sync()}};
+$('undo').onclick=()=>{if(undoStack.length){const style=design.style;[design,editIndex]=undoStack.pop();chooseStyle(style);sync()}};
 $('save').onclick=()=>{
  const html=source.replace(/(<script type="application\/json" id="build">)[^<]+/,(_,tag)=>tag+JSON.stringify(design));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));

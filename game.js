@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id), canvas=document.querySelector('canvas')
 const source='<!doctype html>'+document.documentElement.outerHTML;
 const clone=v=>JSON.parse(JSON.stringify(v)), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const defaults={
+ style:"cel",
  rules:{shift:.5,jump:735,speed:335,dash:190,echo:3,wind:1,damage:1},
  // Platforms [left,top,width], spawns [kind,x,footY], bell and memory [x,footY].
  rooms:[
@@ -117,17 +118,17 @@ function start(i,fresh=false){
  if(fresh)collected=[];
  duet=false;level=i;mode='play';selected=0;clock=shake=stop=damageFlash=noticeT=winT=0;
  stats={room:room().name,seconds:0,hits:0,parries:0,shifts:0,echoes:0,echoDamage:0};
- p={shift:0,wave:0,dark:false,blade:false,x:105,y:605,dir:1,vy:0,on:true,air:1,coyote:.09,buffer:0,health:6,inv:0,dash:0,cool:0,swing:0,reload:0,id:0,charge:1,run:0};
+ p={poseFrame:1,motion:"idle",distance:0,land:0,flinch:0,second:0,death:0,shift:0,wave:0,dark:false,blade:false,x:105,y:605,dir:1,vy:0,on:true,air:1,coyote:.09,buffer:0,health:6,inv:0,dash:0,cool:0,swing:0,reload:0,id:0,charge:1,run:0};
  enemies=room().mobs.map(enemy);shots=[];fx=[];historyPath=[];ghost=null;beat=0;
  chime(motif[i]/2);
  say(['Shift between Dawn and Dusk. Look for sun and moon marks.','The Hollow Singer only takes form in Dusk.','Dusk cuts through the Sentinel’s gilded armor.','The Mirror Hunter counters each shift.','Twin Regents  ·  Bring both to half strength, then break their seal.'][i],4);
 }
 function hurt(x){
  if(mode!=='play'||p.inv>0||p.dash>0)return;
- p.health--;stats.hits++;p.inv=1.15;damageFlash=.32;shake=9;
+ p.flinch=.23;p.health--;stats.hits++;p.inv=1.15;damageFlash=.32;shake=9;
  p.x=clamp(p.x+(p.x<x?-42:42),24,1256);
  burst(p.x,p.y-32,red);tone(180,.32,.24,'triangle',38);
- if(p.health<=0){mode='dead';selected=0;previous=clone(stats)}
+ if(p.health<=0){mode='dead';p.poseFrame=271;p.motion='death';selected=0;previous=clone(stats)}
 }
 function wound(e,n,echo=false,reflected=false,dark=p.dark){
  if(e.hp<=0||e.sealed)return;
@@ -151,14 +152,14 @@ function wound(e,n,echo=false,reflected=false,dark=p.dark){
  burst(e.x,e.y-e.h*.5,echo?mint:gold,12);tone(440,.13,.13,'triangle',88);
  if(e.kind==='warden'&&e.hp<=e.max/2&&e.hp+n>e.max/2){
   e.sealed=true;e.hp=e.max/2;e.timer=3.4;e.phase='sealed';e.x=640;e.y=382;
-  ghost=null;historyPath=[];shots=[];p.charge=1;duet=false;
+  ghost=null;p.replay=null;historyPath=[];shots=[];p.charge=1;duet=false;
   say('The Regents are sealed. Light both circles across worlds.',4);
   chime(110);burst(e.x,e.y-86,red,60,500)
  }
  if(e.hp<=0){burst(e.x,e.y-e.h*.5,gold,36,350);chime(220);shake=8}
 }
 function strike(a,echo){
- if(a.swing<.075)return;
+ if(!striking(a))return;
  const tag=echo?'echoHit':'marked';
  for(const e of enemies){
   let d=(e.x-a.x)*a.dir;
@@ -226,8 +227,39 @@ function tickEnemy(e,dt){
   if(e.timer<=0){e.phase='recover';e.timer=rage?.38:.72}
  }else if(e.phase==='recover'&&e.timer<=0){e.phase='approach';e.timer=rage?.45:small?1.3:1}
 }
+// Combat and the visible slash share this interval. Reload and cooldown still
+// run on the simulation clock. The first few ticks telegraph the blade.
+function striking(a){return a.swing>=.075&&a.swing<=(a.blade?.185:.203)}
+function poseAt(name,t){
+ const frames=motionData.clips[name];
+ return frames[clamp(Math.floor(t*frames.length),0,frames.length-1)];
+}
+function animateGuardian(){
+ function set(name,t){p.motion=name;p.poseFrame=poseAt(name,t)}
+ if(!p.health)return set('death',p.death/.72);
+ if(p.flinch>0&&!striking(p))return set('hurt',1-p.flinch/.23);
+ if(p.dash>0&&!striking(p))return set('dash',1-p.dash/.15);
+ if(p.reload>0){
+  // Reach the held extension in the active window, then spend the
+  // remaining reload time returning the weapon to guard.
+  const elapsed=.22-p.swing;
+  if(p.blade)return set('heavy',elapsed<.145?elapsed/.145*.61:.61+.39*(elapsed-.145)/.335);
+  return set('light',elapsed<.145?elapsed/.145*.64:.64+.36*(elapsed-.145)/.115);
+ }
+ if(!p.on){
+  if(p.second>0)return set('double',1-p.second/.32);
+  if(p.vy<0)return set('jump',1+p.vy/rules().jump);
+  return set('fall',clock*2.5%1);
+ }
+ if(p.land>0)return set('land',1-p.land/.115);
+ if(p.run)return set('run',p.distance%1);
+ // Use the original sampling times so a blink stays quick.
+ p.motion='idle';
+ const f=1+Math.floor(clock*24)%48;
+ p.poseFrame=motionData.clips.idle.filter(k=>k<=f).at(-1);
+}
 function snapshot(){
- const {x,y,dir,swing,id,run,on,dash,dark,blade}=p;return {x,y,dir,swing,id,run,on,dash,dark,blade};
+ const {x,y,dir,swing,id,run,on,dash,dark,blade,motion,poseFrame}=p;return {x,y,dir,swing,id,run,on,dash,dark,blade,motion,poseFrame};
 }
 function cast(replay){
  mode='play';p.charge=0;stats.echoes++;chime(587);burst(p.x,p.y-42,mint,28);
@@ -240,6 +272,7 @@ function cast(replay){
  else {p.health=Math.min(6,p.health+2);p.inv=1.6;shots=shots.filter(b=>b.friendly);say('Shelter  ·  Two hearts restored')}
 }
 function tick(dt){
+ if(mode==='dead'){p.death+=dt;animateGuardian();return}
  if(mode==='clear'){winT+=dt;return}
  if(mode!=='play')return;
  if(stop>0){stop-=dt;return}
@@ -251,12 +284,13 @@ function tick(dt){
   if(p.charge>=1&&historyPath.length>20&&!ghost){mode='echo';selected=0;chime(392);return}
   say(ghost?'Your echo is still playing':p.charge>=1?'Recording your path…':'Land strikes to charge your echo',1.2);
  }
- for(const k of ['inv','dash','cool','swing','reload','buffer','coyote'])p[k]-=dt;
+ for(const k of ['inv','dash','cool','swing','reload','buffer','coyote','land','flinch','second'])p[k]-=dt;
  const dir=Number(held('ArrowRight','KeyD'))-Number(held('ArrowLeft','KeyA'));
  if(dir&&p.dash<=0)p.dir=dir;
  if(hit('Space','ArrowUp','KeyW'))p.buffer=.13;
  if(p.buffer>0&&(p.coyote>0||p.air>0)){
-  if(p.coyote<=0)p.air--;
+  p.land=0;p.second=0;
+  if(p.coyote<=0){p.air--;p.second=.32;burst(p.x,p.y-24,skyInk(p.dark),23,180)}
   p.vy=-rules().jump;p.buffer=p.coyote=0;p.on=false;p.dash=0;burst(p.x,p.y,mint,9,105);tone(260,.18,.075,'sine',550);
  }
  if(hit('ShiftLeft','ShiftRight','KeyK')&&p.cool<=0){
@@ -267,21 +301,22 @@ function tick(dt){
  }
  if(p.dash>0){p.x+=p.dir*p.stride*dt/.15;burst(p.x,p.y-29,mint,2,90)}
  else{
-  p.x+=dir*rules().speed*dt;p.run=dir?p.run+dt:0;
+  const dx=clamp(p.x+dir*rules().speed*dt,24,1256)-p.x;
+  if(p.on)p.distance+=Math.abs(dx)/90;
+  p.x+=dx;p.run=dx?p.run+dt:0;
   const old=p.y;
   p.vy+=dt*(p.dark?1820:1580);p.y+=p.vy*dt;p.on=false;
   for(const [x,y,w] of [...room().ledges.filter((_,j)=>solid(level,j,p.dark)),floor]){
    if(old<=y&&p.y>=y&&p.x>=x-10&&p.x<=x+w+10){
-    if(p.vy>380)burst(p.x,y,gold,7,78);
+    if(p.vy>380){p.land=.115;burst(p.x,y,gold,7,78)}
     p.on=true;p.y=y;p.vy=0;p.air=1;p.coyote=.09;
    }
   }
  }
  p.x=clamp(p.x,24,1256);
- historyPath.push(snapshot());if(historyPath.length>rules().echo/step)historyPath.shift();
  p.charge=Math.min(1,p.charge+dt*.052);
  strike(p,false);
- const replayFrame=ghost?.[ghostAt];
+ const replayFrame=ghost?.[ghostAt];p.replay=replayFrame;
  if(replayFrame)strike(replayFrame,true);
  const had=enemies.length;
  for(const b of shots){
@@ -295,7 +330,7 @@ function tick(dt){
  for(const e of enemies)tickEnemy(e,dt);
  if(had&&!enemies.length){
   shots=[];chime(660);
-  if(puzzle()){historyPath=[];ghost=null;say('Two voices open the choir. Light both circles at once.',4)}
+  if(puzzle()){historyPath=[];ghost=null;p.replay=null;say('Two voices open the choir. Light both circles at once.',4)}
   else say('The bell is free. Approach it and press E.',3);
  }
  if(puzzle()&&ghost&&seals.every(x=>onSeal(p,x)||onSeal(replayFrame,x))){
@@ -307,6 +342,9 @@ function tick(dt){
   seals.forEach(x=>burst(x,600,mint,40,400));
  }
  if(ghost&&++ghostAt>=ghost.length)ghost=null;
+ // Save what actually appeared after collisions, including a recoil on this tick.
+ animateGuardian();
+ historyPath.push(snapshot());if(historyPath.length>rules().echo/step)historyPath.shift();
  for(const f of fx){f.x+=dt*f.vx;f.y+=dt*f.vy;f.vy+=dt*360;f.life-=dt}
  fx=fx.filter(f=>f.life>0);
  if(mode!=='play')return;

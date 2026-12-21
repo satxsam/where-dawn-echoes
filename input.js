@@ -7,6 +7,7 @@ function full(){if(document.fullscreenElement)document.exitFullscreen();else doc
 function mute(){muted=!muted;if(bus)bus.gain.value=muted?0:.46}
 function press(k){
  if(mode==='studio'){if(k==='Tab'||k==='Escape')leave();return}
+ if(k==='KeyV'&&mode==='play'){cycleStyle();return}
  if(k==='KeyM'){mute();return}
  if(k==='KeyF'){full();return}
  if(k==='Tab'&&mode!=='help'){studio();return}
@@ -59,7 +60,7 @@ function pollPad(){
   if(btn(12)||pad.axes[1]<-.5)down.add('ArrowUp');
   if(btn(13)||pad.axes[1]>.5)down.add('ArrowDown')
  }
- for(const [i,k] of [[0,'Space'],[1,'KeyK'],[2,'KeyJ'],[3,'KeyE'],[4,'KeyL'],[5,'KeyQ'],[9,'Escape']]){
+ for(const [i,k] of [[0,'Space'],[1,'KeyK'],[2,'KeyJ'],[3,'KeyE'],[4,'KeyL'],[5,'KeyQ'],[9,'Escape'],[11,'KeyV']]){
   if(btn(i))down.add(k)
  }
  for(const k of down)if(!padKeys.has(k)){gamepad=true;unlock();press(k)}

@@ -3,12 +3,36 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const document={documentElement:{outerHTML:''},querySelector:()=>({getContext:()=>({})}),getElementById:()=>({textContent:'null'})};
-vm.runInNewContext(readFileSync('game.js','utf8')+'\n('+checks.toString()+')()',{document,assert,console});
+vm.runInNewContext(readFileSync('game.js','utf8')+'\n('+checks.toString()+')()',{document,assert,console,motionData:JSON.parse(readFileSync('art/motions.json','utf8'))});
 function checks(){
  function wait(seconds,heldKeys=[],pressed=[]){
   keys.clear();heldKeys.forEach(k=>keys.add(k));pressed.forEach(k=>taps.add(k));
   for(let i=0;i<Math.round(seconds/step);i++){const f=stop>0;tick(step);if(!f)taps.clear()}
  }
+ // Exercise the same motion samples that the renderer consumes, including
+ // direction changes, aerial attacks, and a complete cross-world replay.
+ start(0,true);enemies=[];
+ function checkPose(name){
+  assert.equal(p.motion,name);assert(motionData.clips[name].includes(p.poseFrame));
+  assert.equal(motionData.rects[p.poseFrame].length,6)
+ }
+ wait(.1);checkPose('idle');
+ wait(.1,['KeyD']);checkPose('run');
+ wait(.04,[],['Space']);checkPose('jump');
+ wait(.1,[],['Space']);checkPose('double');
+ wait(.52);checkPose('fall');
+ wait(.85);assert(p.on);
+ wait(.05,['KeyA'],['KeyK']);checkPose('dash');
+ wait(.15);wait(.06,['KeyJ']);checkPose('light');assert(striking(p));
+ wait(.26);wait(.08,['KeyJ'],['KeyL']);checkPose('heavy');assert(striking(p));
+ const tape=historyPath.slice();
+ cast(true);
+ for(const expected of tape){
+  tick(step);assert.deepEqual(p.replay,expected)
+ }
+ hurt(500);wait(.05);checkPose('hurt');
+ p.inv=0;p.health=1;hurt(500);wait(.82);checkPose('death');assert.equal(p.poseFrame,294);
+ console.log('Blender poses and replay frames passed.');
  start(0,true);wait(.4,['KeyD'],['Space']);assert(p.y<460);wait(.5,[],['Space']);assert(p.y<330);
  wait(1.1);assert(p.on);
  start(0);wait(.8,['KeyD']);wait(.17,[],['KeyK']);assert(p.x>550);

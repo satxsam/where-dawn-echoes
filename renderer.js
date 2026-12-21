@@ -130,6 +130,14 @@ function shrine(r,active){
  if(active){glow(x,y-62,105,'#ffe288ba');circle(x,y-63,53+Math.sin(time*3)*4,gold,false)}
  art('bell',x,y,135);
 }
+// All atlas rectangles are offset from the same projected floor point.
+// Mirror the pivot, never the crop (the sword changes the crop dramatically).
+function drawGuardian(a){
+ const [x,y,w,h,dx,dy]=motionData.rects[a.poseFrame];
+ c.save();c.translate(a.x,a.y);c.scale(.465*a.dir,.465);
+ c.drawImage(images[design.style],x,y,w,h,dx,dy-2,w,h);
+ c.restore();
+}
 function player(a,spirit=false){
  c.save();
  if(spirit){c.globalAlpha=.76;c.filter=a.dark?'brightness(1.7) hue-rotate(254deg)':'sepia(1) brightness(1.6)';glow(a.x,a.y-35,75,skyInk(a.dark))}
@@ -138,18 +146,30 @@ function player(a,spirit=false){
  let y=a.y-(run?Math.abs(Math.sin(a.run*17))*7:0);
  if(spirit)sigil(a.x,a.y-99,a.dark,.78);
  if(a.on)glow(a.x,a.y,31,'#050509af');
- if(attack)art('thrust',a.x+a.dir*14,y,69,a.dir<0);
+ if(a.motion==='double'&&design.style!=='illustrated'){
+  const u=clamp((a.poseFrame-221)/12,0,1);
+  c.save();c.globalAlpha*=Math.sin(Math.PI*u)*.83;
+  for(let i=0;i<6;i++){
+   const side=i<3?-1:1, v=i%3;
+   c.save();c.translate(a.x+side*(22+u*(45-v*11)),a.y-38+u*70-v*11);
+   c.rotate(side*(.48+u*1.2));c.fillStyle=skyInk(a.dark);
+   c.beginPath();c.moveTo(0,-12);c.quadraticCurveTo(9,0,0,10);c.quadraticCurveTo(-5,-1,0,-12);c.fill();c.restore()
+  }
+  c.restore()
+ }
+ if(design.style!=='illustrated')drawGuardian(a);
+ else if(attack)art('thrust',a.x+a.dir*14,y,69,a.dir<0);
  else if(run||!a.on)art('run',a.x,y,76,a.dir<0,0,a.on?.09*Math.sin(a.run*17):-.15*a.dir);
  else art('idle',a.x,y,81+Math.sin(time*3)*1.3,a.dir<0);
- if(a.swing>0){
-  const t=(.22-a.swing)/.22;
+ if(striking(a)){
+  const t=clamp((.22-a.swing)/.17,0,1);
   c.translate(a.x,a.y-43);c.scale(a.dir*(a.blade?1.3:1),1);c.rotate((a.id%2?1:-1)*(t-.5)*1.9);
-  c.globalAlpha*=Math.sin(t*Math.PI);c.fillStyle=a.blade?'#d1acff':'#ffefbb';
+  c.globalAlpha*=.77*Math.sin(t*Math.PI);c.fillStyle=a.blade?'#d1acff':'#ffefbb';
   c.shadowColor=skyInk(a.blade);c.shadowBlur=14;c.beginPath();c.moveTo(42,-87);
   c.bezierCurveTo(140,-66,148,56,36,77);c.bezierCurveTo(126,44,120,-56,42,-87);c.fill()
  }
  c.restore();
- if(debug&&!spirit){box(a.x-16,a.y-65,32,65,mint);if(a.swing>=.075)box(a.x+(a.dir<0?-(a.blade?151:114):-12),a.y-89,a.blade?163:126,95,gold)}
+ if(debug&&!spirit){box(a.x-16,a.y-65,32,65,mint);if(striking(a))box(a.x+(a.dir<0?-(a.blade?151:114):-12),a.y-89,a.blade?163:126,95,gold)}
 }
 function box(x,y,w,h,color){c.strokeStyle=color;c.lineWidth=1.5;c.strokeRect(x,y,w,h)}
 function monster(e,edit=false){
@@ -221,6 +241,10 @@ function hud(){
  if(!enemies.length)hint='Reach the glowing bell and press E';
  if(!enemies.length&&level===0&&!atBell())hint='Reach the bell and press E.   '+shiftKey()+'   Shift to change which ledges are solid.';
  if(puzzle())hint=duetHint();
+ if(styleHint>time){
+  rect(475,87,330,32,'#07151eeb');
+  label(styleNames[design.style],640,103,19,gold)
+ }
  if(atBell()){
   const state=puzzle()?'Locked  ·  Light both circles':enemies.length?'Locked  ·  Defeat the guards':gamepad?'Y   ·   Ring':'E   ·   Ring';
   const x=clamp(room().bell[0],164,1116),y=Math.max(102,room().bell[1]-166);
@@ -230,7 +254,7 @@ function hud(){
  if(gamepad)hint=hint.replace('A D   Move      SPACE   Double jump      J   Strike      SHIFT   Dash      E   Ring','Stick   Move      A   Double jump      X   Strike      B   Dash      Y   Ring').replace('press E','press Y').replace('Q and J','RB and X').replace('Q   ','RB   ');
  if(hint)veil(0,608,0,665,'transparent','#020d19e8');
  label(hint,640,663,19,white,'center',.35,true);
- label(gamepad?'START   Pause      ·      TAB   Studio': 'ESC   Pause      ·      H   Controls      ·      TAB   Studio',640,697,15,dim,'center',1,true)
+ label(gamepad?'START   Pause      ·      R3   Owl      ·      TAB   Studio': 'ESC   Pause      ·      H   Controls      ·      V   Owl      ·      TAB   Studio',640,697,15,dim,'center',1,true)
 }
 function world(edit=null){
  const r=edit||room();
@@ -262,15 +286,20 @@ function world(edit=null){
  if(edit||!collected[level])feather(...r.memory);
  if(edit){
   for(const m of r.mobs)monster(enemy(m),true);
-  art('idle',105,605,81);drawHandles(r);return
+  const phase=time%2;
+  const motion=phase<.72?'idle':phase<1.2?'heavy':'run';
+  const progress=motion==='idle'?phase/.72:motion==='heavy'?(phase-.72)/.48:((phase-1.2)*2.5)%1;
+  player({x:105,y:605,dir:1,poseFrame:poseAt(motion,progress),on:true,run:motion==='run'?time:0,
+   swing:motion==='heavy'?.22-(phase-.72):0,blade:true,id:1,dark:previewDark});
+  drawHandles(r);return
  }
  for(const e of enemies)monster(e);
  for(const b of shots){
   let color=b.friendly?mint:'#ff5cf8';glow(b.x,b.y,36,color);circle(b.x,b.y,11,color);circle(b.x,b.y,6,white)
  }
- if(ghost)player(ghost[ghostAt],true);
+ if(p.replay)player(p.replay,true);
  player(p);
- if(!ghost&&p.charge>=1)art('spirit',p.x-44*p.dir,p.y-85+Math.sin(time*4)*6,43,p.dir<0);
+ if(!p.replay&&p.health>0&&p.charge>=1)art('spirit',p.x-44*p.dir,p.y-85+Math.sin(time*4)*6,43,p.dir<0);
  for(const f of fx){c.globalAlpha=f.life/f.d;line(f.x,f.y,f.x-f.vx*.035,f.y-f.vy*.035,f.color,2.5)}
  c.globalAlpha=1;c.restore();dust();
  if(damageFlash>0)veil(0,0,0,430,'rgba(210,30,36,'+damageFlash+')','transparent');
@@ -318,5 +347,8 @@ function draw(){
  buttons=[];menuItems=[];
  if(mode==='studio'){world(design.rooms[editIndex]);return}
  if(mode==='title'||mode==='help'&&helpBack==='title')title();else world();
- if(mode!=='title'&&mode!=='play'){buttons=[];overlay()}
+ if(mode!=='title'&&mode!=='play'){
+  buttons=[];
+  if(mode!=='dead'||p.death>=.77)overlay()
+ }
 }

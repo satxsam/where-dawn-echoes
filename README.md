@@ -1,6 +1,8 @@
 # Where Dawn Echoes — Dawn & Dusk
 
-**Animation lab** · [Motion guide](blender/README.md) · [OwlGuardian.blend](blender/OwlGuardian.blend)
+**Animation lab** · Start the game and press **V** or **R3** to compare the cel-shaded owl, the studio render and the original artwork. Tab lets you choose which version to export. After saving edits to the rig, run `node build.mjs --blender` from this folder.
+
+[Motion guide](blender/README.md) · [OwlGuardian.blend](blender/OwlGuardian.blend)
 
 *Working title for an AI-assisted game design demo.*
 
