@@ -79,7 +79,7 @@ function title(){
  diamond(168,163,6,gold);diamond(483,163,6,gold);
  label('DAWN ECHOES',x,239,69,white,'center',1.5);
  label('DAWN   &   DUSK',x,317,23,gold,'center',5);
- menu([['Begin journey',()=>start(0,true)],['How to play',help],['Design studio',studio]],x,409,61);
+ menu([['Begin journey',()=>start(0,true)],['How to play',help],['Design studio',studio],['Cast gallery',openGallery]],x,400,57);
  label(gamepad?'D-PAD   SELECT      /      A   CONFIRM':'↑ ↓   SELECT      /      ENTER   CONFIRM',x,655,14,'#c2c3b6','center',2,true);controls()
 }
 function platform([x,y,w]){
@@ -172,12 +172,50 @@ function player(a,spirit=false){
  if(debug&&!spirit){box(a.x-16,a.y-65,32,65,mint);if(striking(a))box(a.x+(a.dir<0?-(a.blade?151:114):-12),a.y-89,a.blade?163:126,95,gold)}
 }
 function box(x,y,w,h,color){c.strokeStyle=color;c.lineWidth=1.5;c.strokeRect(x,y,w,h)}
+// Keep the projected anchor fixed as wings, weapons and cloaks change the crop.
+function castPose(key,clip,u,x,y,h,dir){
+ const actor=castData[key],frames=actor.clips[clip];
+ const f=frames[clamp(Math.floor(u*frames.length),0,frames.length-1)];
+ const [sx,sy,w,dh,dx,dy]=actor.rects[f],scale=h/actor.pixels;
+ c.save();c.translate(x,y);c.scale(scale*dir,scale);
+ c.drawImage(images['cast-'+design.style],sx,sy,w,dh,dx,dy,w,dh);
+ c.restore()
+}
+function familiar(x,y,h,dir,release=0){
+ if(design.style==='illustrated'){art('spirit',x,y,h,dir<0);return}
+ const u=1-release/.42;
+ c.save();
+ if(release>0){c.globalAlpha*=1-u*u;x+=dir*72*u;y+=42*u*u}
+ glow(x,y-h*.5,h*.88,'#6affef5c');
+ castPose('spirit',release>0?u<.4?'warn':'attack':'travel',
+  release>0?u<.4?u/.4:(u-.4)/.6:time*2%1,x,y-h*.5,h,dir);
+ c.restore()
+}
+function enemyPose(e,dark,edit=false){
+ const {x,y,h,dir,kind,phase,move}=e;
+ const key=kind==='warden'?(dark?'dusk':'dawn'):kind;
+ const flyer=kind==='bat',alternate=(move==='shot'||move==='rush')&&castData[key].clips.draw;
+ let clip='travel',u=edit?time*1.4%1:flyer?e.age*2.3%1:e.gait%1;
+ if(e.death!=null){clip='defeat';u=e.death/.42}
+ else if(phase==='sealed'){clip='draw';u=.54+.31*Math.sin(e.age*3)}
+ else if(phase==='warn'){clip=alternate?'draw':'warn';u=1-e.timer/e.total}
+ else if(phase==='attack'){
+  clip=alternate?'lunge':'attack';u=1-e.timer/(move==='rush'?.38:.19);
+  if(alternate)u*=.55
+ }else if(phase==='recover'){
+  clip=alternate?'lunge':'recover';u=1-e.timer/e.recovery;
+  if(alternate)u=.55+.45*u
+ }
+ castPose(key,clip,u,x,flyer?y-h*.5:y-2,h,dir)
+}
 function monster(e,edit=false){
  const {x,y,w,h,kind,phase,move,dir}=e, warn=phase==='warn',active=phase==='attack';
  const boss=kind==='warden',bat=kind==='bat',s=warn?1-e.timer/e.total:0;
  const dark=edit?previewDark:p.dark;
  if(bat&&!dark){
-  c.save();c.globalAlpha=.38;c.filter='brightness(0.1)';art('bat',x,y,h,dir>0);c.restore();
+  c.save();c.globalAlpha=.38;c.filter='brightness(0.1)';
+  if(design.style==='illustrated')art('bat',x,y,h,dir>0);else enemyPose(e,dark);
+  c.restore();
   sigil(x,y-h-21,true,.94);return
  }
  if(warn||active){
@@ -195,10 +233,17 @@ function monster(e,edit=false){
   if(warn){glow(x,y-h-24,26,red);label('!',x,y-h-24,30)}
  }
  c.save();
+ if(design.style!=='illustrated'){
+  if(e.flash>0)c.filter='brightness(3)';
+  else if(dark&&kind==='bellguard')c.filter='hue-rotate(195deg) saturate(.75)';
+  else if(dark&&kind==='hunter')c.filter='hue-rotate(285deg)';
+  enemyPose(e,dark,edit)
+ }else{
  if(e.flash>0)c.filter='brightness(3)';else if(kind==='bellguard'||boss)c.filter=dark?'hue-rotate(250deg) saturate(1.4)':'sepia(.85) brightness(1.32) saturate(1.6)';
  else if(kind==='hunter')c.filter=dark?'hue-rotate(215deg)':'hue-rotate(335deg)';
  const angle=warn?dir*-.19*s:active?dir*.27:phase==='recover'?dir*.13:0;
  art(kind==='bellguard'||kind==='hunter'?'warden':kind,x,y,h+(bat?Math.sin(time*12)*7:Math.sin(time*3)*2),dir>0,0,angle);
+ }
  c.restore();
  if(kind==='bellguard'&&!dark)sigil(x+41,y-h-4,true,.9);
  if(e.sealed){
@@ -254,7 +299,7 @@ function hud(){
  if(gamepad)hint=hint.replace('A D   Move      SPACE   Double jump      J   Strike      SHIFT   Dash      E   Ring','Stick   Move      A   Double jump      X   Strike      B   Dash      Y   Ring').replace('press E','press Y').replace('Q and J','RB and X').replace('Q   ','RB   ');
  if(hint)veil(0,608,0,665,'transparent','#020d19e8');
  label(hint,640,663,19,white,'center',.35,true);
- label(gamepad?'START   Pause      ·      R3   Owl      ·      TAB   Studio': 'ESC   Pause      ·      H   Controls      ·      V   Owl      ·      TAB   Studio',640,697,15,dim,'center',1,true)
+ label(gamepad?'START   Pause      ·      R3   Cast      ·      TAB   Studio': 'ESC   Pause      ·      H   Controls      ·      V   Cast      ·      TAB   Studio',640,697,15,dim,'center',1,true)
 }
 function world(edit=null){
  const r=edit||room();
@@ -293,13 +338,17 @@ function world(edit=null){
    swing:motion==='heavy'?.22-(phase-.72):0,blade:true,id:1,dark:previewDark});
   drawHandles(r);return
  }
+ if(design.style!=='illustrated')for(const e of fallen){
+  c.save();c.globalAlpha=clamp((.56-e.death)/.28,0,1);enemyPose(e,e.dark);c.restore()
+ }
  for(const e of enemies)monster(e);
  for(const b of shots){
   let color=b.friendly?mint:'#ff5cf8';glow(b.x,b.y,36,color);circle(b.x,b.y,11,color);circle(b.x,b.y,6,white)
  }
  if(p.replay)player(p.replay,true);
  player(p);
- if(!p.replay&&p.health>0&&p.charge>=1)art('spirit',p.x-44*p.dir,p.y-85+Math.sin(time*4)*6,43,p.dir<0);
+ if(p.health>0&&(!p.replay&&p.charge>=1||p.spiritTime>0&&design.style!=='illustrated'))
+  familiar(p.x-44*p.dir,p.y-85+Math.sin(time*4)*6,43,p.dir,p.spiritTime);
  for(const f of fx){c.globalAlpha=f.life/f.d;line(f.x,f.y,f.x-f.vx*.035,f.y-f.vy*.035,f.color,2.5)}
  c.globalAlpha=1;c.restore();dust();
  if(damageFlash>0)veil(0,0,0,430,'rgba(210,30,36,'+damageFlash+')','transparent');
@@ -320,7 +369,7 @@ function overlay(){
   menu([['Return',backHelp]],640,648);return
  }
  if(mode==='echo'){
-  art('spirit',640,220,110);label('An echo answers',640,275,49);ornament(640,328,170);
+  familiar(640,220,110,1);label('An echo answers',640,275,49);ornament(640,328,170);
   menu([[gamepad?'X   ·   Reprise':'J   ·   Reprise',()=>cast(true)],[(gamepad?'B':'K')+'   ·   '+(p.dark?'Nightfall':'Shelter'),()=>cast(false)]],640,395,68);
   const hits=new Set(historyPath.filter(a=>a.swing>0).map(a=>a.id)).size;
   label(selected?(p.dark?'Blast nearby enemies for 5 damage and clear projectiles.':'Restore two hearts, clear projectiles and gain a moment of safety.'):puzzle()?'Reprise plays both worlds. Keep one circle lit while your echo lights the other.':
@@ -345,10 +394,68 @@ function overlay(){
 }
 function draw(){
  buttons=[];menuItems=[];
+ if(mode==='gallery'){gallery();return}
  if(mode==='studio'){world(design.rooms[editIndex]);return}
  if(mode==='title'||mode==='help'&&helpBack==='title')title();else world();
  if(mode!=='title'&&mode!=='play'){
   buttons=[];
   if(mode!=='dead'||p.death>=.77)overlay()
  }
+}
+
+// The gallery reads the same packed frames as combat and keeps its own clock.
+const portraits=[
+ ['guardian','Owl Guardian','A quick cut in Dawn becomes a longer, heavier strike in Dusk.'],
+ ['spirit','Spirit Owl','Watch for the little owl above your shoulder when Reprise is ready.'],
+ ['beetle','Bronze Stag','It drops low and folds its legs before charging across the roof.'],
+ ['bat','Hollow Singer','A shadow in Dawn. In Dusk it spreads its wings and sings a bolt of light.'],
+ ['bellguard','Gilded Sentinel','Turn its own shot against the armor, or slip through the gilding in Dusk.'],
+ ['hunter','Mirror Hunter','Shift to Dawn and it rushes you. Shift to Dusk and it fires.'],
+ ['dawn','Regent of Dawn','Watch the hammer. Jump clear when it comes down.'],
+ ['dusk','Regent of Dusk','The twins share a perch. A recorded blade can reach across worlds.']
+];
+let galleryIndex=0,galleryStart=0;
+function openGallery(){mode='gallery';galleryIndex=0;galleryStart=time}
+function turnGallery(d){galleryIndex=(galleryIndex+d+portraits.length)%portraits.length;galleryStart=time}
+function gallery(){
+ const [key,name,note]=portraits[galleryIndex],t=(time-galleryStart)%4;
+ const wing=key==='spirit'||key==='bat',ground=key==='beetle';
+ const ranged=['hunter','dusk'].includes(key);
+ const color=key==='dawn'||key==='bellguard'?gold:mint;
+ c.drawImage(images.tower,0,0,W,H);rect(0,0,W,H,'#030d18dc');dust();
+ glow(640,315,310,color+'35');
+ for(const r of [190,198])circle(640,315,r,color+'44',false,1);
+ label('CAST    /    0'+(galleryIndex+1)+'   OF   08',640,47,15,gold,'center',3,true);
+ label(name,640,99,44);ornament(640,141,135);
+ const x=key==='guardian'?572:wing||ground?640:610;
+ const h=wing?157:ground?179:258;
+ if(!wing){
+  c.save();c.translate(640,467);c.scale(1,.09);circle(0,0,165,'#02061296');c.restore()
+ }
+ let action=t<1.5?'Travel':t<2.5?'Windup':t<3?'Release':'Recovery';
+ if(key==='guardian'){
+  const motion=t<1.5?'run':t<2.5?'idle':t<3?'heavy':'land';
+  const u=t<1.5?t*2%1:t<2.5?t-1.5:t<3?(t-2.5)*2:t-3;
+  action={run:'Sprint',idle:'Breathe',heavy:'Lunge',land:'Landing'}[motion];
+  if(design.style==='illustrated')art(t<1.5?'run':motion==='heavy'?'thrust':'idle',x,469,220);
+  else{c.save();c.translate(x,469);c.scale(2.65,2.65);drawGuardian({x:0,y:0,dir:1,poseFrame:poseAt(motion,u)});c.restore()}
+ }else if(design.style==='illustrated'){
+  const id=wing||ground?key:'warden';
+  art(id,x,wing?392:467,h,key!=='spirit',0,t<1.5?0:t<2.5?-.14:t<3?.21:0)
+ }else{
+  const clip=t<1.5?'travel':t<2.5?ranged?'draw':'warn':ranged?'lunge':t<3?'attack':'recover';
+  const u=t<1.5?t*2%1:t<2.5?t-1.5:ranged?(t-2.5)/1.5:t<3?(t-2.5)*2:t-3;
+  castPose(key,clip,u,x,wing?318:467,h,1)
+ }
+ for(const d of [-1,1]){
+  const X=640+d*407;
+  circle(X,317,31,'#081722');circle(X,317,31,gold,false,1);
+  for(const j of [-1,1])line(X+d*6,317,X-d*5,317+j*11,gold,2);
+  button(X,317,86,86,()=>turnGallery(d))
+ }
+ label(design.style==='illustrated'?'Original artwork':action,640,520,17,color,'center',2,true);
+ label(note,640,567,23,white);
+ label(styleNames[design.style],640,626,24,gold);button(640,626,300,48,cycleStyle);
+ label(gamepad?'←  →    Browse       ·       A    Style       ·       B    Back':'←  →    Browse       ·       V    Style       ·       Esc    Back',640,679,16,dim,'center',1,true);
+ button(818,679,170,42,toTitle);controls()
 }

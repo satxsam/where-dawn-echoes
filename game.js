@@ -21,7 +21,7 @@ const defaults={
 let design=JSON.parse($('build').textContent)||clone(defaults);
 const floor=[0,605,1280], step=1/120, gold='#f8d594', mint='#94fff0', red='#ff6972';
 let mode='title',level=0,p,enemies,shots,fx,historyPath,ghost,ghostAt,clock=0,time=0,shake=0,stop=0,notice='',noticeT=0,damageFlash=0;
-let duet=false;
+let duet=false,fallen=[];
 const seals=[455,825];
 const onSeal=(a,x)=>a&&a.dark===(x===seals[1])&&Math.abs(a.x-x)<65&&a.y>=598;
 const interlude=()=>level===4&&enemies[0]?.sealed;
@@ -111,14 +111,14 @@ function burst(x,y,color,n=15,v=200){
 }
 function enemy([kind,x,y]){
  const hp={beetle:3,bat:2,bellguard:6,hunter:9,warden:36}[kind];
- return {pools:kind==='warden'?[18,18]:null,kind,x,y,hp,max:hp,home:y,dir:-1,timer:1.4,age:0,phase:'approach',cycle:0,flash:0,marked:0,echoHit:0,
+ return {pools:kind==='warden'?[18,18]:null,kind,x,y,hp,max:hp,home:y,gait:0,dir:-1,timer:1.4,age:0,phase:'approach',cycle:0,flash:0,marked:0,echoHit:0,
  h:{beetle:47,bat:56,hunter:105,bellguard:92,warden:166}[kind],w:{beetle:33,bat:30,hunter:38,bellguard:36,warden:57}[kind]};
 }
 function start(i,fresh=false){
  if(fresh)collected=[];
- duet=false;level=i;mode='play';selected=0;clock=shake=stop=damageFlash=noticeT=winT=0;
+ duet=false;fallen=[];level=i;mode='play';selected=0;clock=shake=stop=damageFlash=noticeT=winT=0;
  stats={room:room().name,seconds:0,hits:0,parries:0,shifts:0,echoes:0,echoDamage:0};
- p={poseFrame:1,motion:"idle",distance:0,land:0,flinch:0,second:0,death:0,shift:0,wave:0,dark:false,blade:false,x:105,y:605,dir:1,vy:0,on:true,air:1,coyote:.09,buffer:0,health:6,inv:0,dash:0,cool:0,swing:0,reload:0,id:0,charge:1,run:0};
+ p={spiritTime:0,poseFrame:1,motion:"idle",distance:0,land:0,flinch:0,second:0,death:0,shift:0,wave:0,dark:false,blade:false,x:105,y:605,dir:1,vy:0,on:true,air:1,coyote:.09,buffer:0,health:6,inv:0,dash:0,cool:0,swing:0,reload:0,id:0,charge:1,run:0};
  enemies=room().mobs.map(enemy);shots=[];fx=[];historyPath=[];ghost=null;beat=0;
  chime(motif[i]/2);
  say(['Shift between Dawn and Dusk. Look for sun and moon marks.','The Hollow Singer only takes form in Dusk.','Dusk cuts through the Sentinel’s gilded armor.','The Mirror Hunter counters each shift.','Twin Regents  ·  Bring both to half strength, then break their seal.'][i],4);
@@ -156,7 +156,7 @@ function wound(e,n,echo=false,reflected=false,dark=p.dark){
   say('The Regents are sealed. Light both circles across worlds.',4);
   chime(110);burst(e.x,e.y-86,red,60,500)
  }
- if(e.hp<=0){burst(e.x,e.y-e.h*.5,gold,36,350);chime(220);shake=8}
+ if(e.hp<=0){fallen.push({...e,death:0,dark:p.dark});burst(e.x,e.y-e.h*.5,gold,36,350);chime(220);shake=8}
 }
 function strike(a,echo){
  if(!striking(a))return;
@@ -224,7 +224,7 @@ function tickEnemy(e,dt){
   }
   if(e.move==='slam'&&dist<(boss?192:132)&&p.y>=e.y-85&&p.y<=e.y+60)hurt(e.x);
   if(e.move==='quake'&&[-300,0,300].some(o=>Math.abs(p.x-e.target-o)<66))hurt(e.x);
-  if(e.timer<=0){e.phase='recover';e.timer=rage?.38:.72}
+  if(e.timer<=0){e.phase='recover';e.timer=e.recovery=rage?.38:.72}
  }else if(e.phase==='recover'&&e.timer<=0){e.phase='approach';e.timer=rage?.45:small?1.3:1}
 }
 // Combat and the visible slash share this interval. Reload and cooldown still
@@ -262,7 +262,7 @@ function snapshot(){
  const {x,y,dir,swing,id,run,on,dash,dark,blade,motion,poseFrame}=p;return {x,y,dir,swing,id,run,on,dash,dark,blade,motion,poseFrame};
 }
 function cast(replay){
- mode='play';p.charge=0;stats.echoes++;chime(587);burst(p.x,p.y-42,mint,28);
+ mode='play';p.spiritTime=.42;p.charge=0;stats.echoes++;chime(587);burst(p.x,p.y-42,mint,28);
  if(replay){ghost=historyPath.slice();ghostAt=0;for(const e of enemies)e.echoHit=0}
  else if(p.dark){
   for(const e of enemies)if(Math.abs(e.x-p.x)<360)wound(e,5,false,false,true);
@@ -276,6 +276,9 @@ function tick(dt){
  if(mode==='clear'){winT+=dt;return}
  if(mode!=='play')return;
  if(stop>0){stop-=dt;return}
+ p.spiritTime=Math.max(0,p.spiritTime-dt);
+ for(const e of fallen)e.death+=dt;
+ if(fallen.length)fallen=fallen.filter(e=>e.death<.56);
  stats.seconds=clock+=dt;noticeT-=dt;damageFlash-=dt;shake=Math.max(0,shake-43*dt);
  p.shift=Math.max(0,p.shift-dt);p.wave=Math.max(0,p.wave-dt);
  if(hit('KeyL'))shiftSky();
@@ -327,7 +330,11 @@ function tick(dt){
  }
  shots=shots.filter(b=>!b.dead&&b.x>-20&&b.x<1300&&b.y>0&&b.y<655);
  enemies=enemies.filter(e=>e.hp>0);
- for(const e of enemies)tickEnemy(e,dt);
+ for(const e of enemies){
+  const x=e.x;
+  tickEnemy(e,dt);
+  e.gait+=Math.abs(e.x-x)/(e.kind==='beetle'?49:e.h*.66)
+ }
  if(had&&!enemies.length){
   shots=[];chime(660);
   if(puzzle()){historyPath=[];ghost=null;p.replay=null;say('Two voices open the choir. Light both circles at once.',4)}

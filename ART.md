@@ -1,6 +1,8 @@
 # Artwork
 
-Generated with the built-in OpenAI image generation tool. The two sheets use transparency. The game maps their frames in renderer.js. The packed WebP files are included here.
+The character animations use original procedural models, materials and keyed armatures built with Blender Python. The editable sources are in [blender](blender/README.md). The two guardian sheets are cel.webp and model.webp. The seven supporting characters use cast-cel.webp and cast-model.webp. All four sheets come from rendering the saved scenes.
+
+The illustrated artwork below was generated with the built-in OpenAI image generation tool. The two sheets use transparency. The game maps their frames in renderer.js. The packed WebP files are included here.
 
 ## art/cover.webp
 

@@ -7,9 +7,16 @@ function full(){if(document.fullscreenElement)document.exitFullscreen();else doc
 function mute(){muted=!muted;if(bus)bus.gain.value=muted?0:.46}
 function press(k){
  if(mode==='studio'){if(k==='Tab'||k==='Escape')leave();return}
- if(k==='KeyV'&&mode==='play'){cycleStyle();return}
+ if(k==='KeyV'&&(mode==='play'||mode==='gallery')){cycleStyle();return}
  if(k==='KeyM'){mute();return}
  if(k==='KeyF'){full();return}
+ if(mode==='gallery'){
+  if(['KeyA','ArrowLeft'].includes(k))turnGallery(-1);
+  if(['KeyD','ArrowRight'].includes(k))turnGallery(1);
+  if(['Space','Enter'].includes(k))cycleStyle();
+  if(['Escape','KeyK'].includes(k))toTitle();
+  return
+ }
  if(k==='Tab'&&mode!=='help'){studio();return}
  if(mode==='help'&&(k==='KeyH'||k==='Escape')){backHelp();return}
  if(k==='KeyH'&&['play','paused','title'].includes(mode)){help();return}

@@ -9,6 +9,15 @@ function checks(){
   keys.clear();heldKeys.forEach(k=>keys.add(k));pressed.forEach(k=>taps.add(k));
   for(let i=0;i<Math.round(seconds/step);i++){const f=stop>0;tick(step);if(!f)taps.clear()}
  }
+ // Cosmetic poses must not delay a cleared room or follow a restart.
+ start(0,true);wait(.12);assert(enemies[0].gait>0);
+ wound(enemies[0],3);wait(.09);
+ assert.equal(enemies.length,0);assert.equal(fallen.length,1);
+ wait(.6);assert.equal(fallen.length,0);
+ start(1);wait(.12);assert.equal(enemies[0].age,0);
+ wait(.12,[],['KeyL']);assert(enemies[0].age>0);p.x=630;
+ cast(false);assert(p.spiritTime>0);assert(fallen.length>0);
+ start(0);assert.equal(fallen.length,0);assert.equal(p.spiritTime,0);
  // Exercise the same motion samples that the renderer consumes, including
  // direction changes, aerial attacks, and a complete cross-world replay.
  start(0,true);enemies=[];

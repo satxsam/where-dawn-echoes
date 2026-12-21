@@ -1,8 +1,8 @@
 # Where Dawn Echoes — Dawn & Dusk
 
-**Animation lab** · Start the game and press **V** or **R3** to compare the cel-shaded owl, the studio render and the original artwork. Tab lets you choose which version to export. After saving edits to the rig, run `node build.mjs --blender` from this folder.
+**Animation lab** · Choose **Cast gallery** on the title screen and use the left and right arrows or D-pad to browse all eight characters. Press **V** or click the right stick to compare Cel, Studio and Illustrated. The same switch works in combat. Press **Tab** during play to edit and save a standalone copy with your chosen style.
 
-[Motion guide](blender/README.md) · [OwlGuardian.blend](blender/OwlGuardian.blend)
+[Motion guide](blender/README.md) · [OwlGuardian.blend](blender/OwlGuardian.blend) · [Cast.blend](blender/Cast.blend)
 
 *Working title for an AI-assisted game design demo.*
 

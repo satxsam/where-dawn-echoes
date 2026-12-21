@@ -29,33 +29,9 @@ camera.rotation_euler=(Vector((.68,0,2.31))-camera.location).to_track_quat('-Z',
 bpy.context.view_layer.update()
 origin=world_to_camera_view(s,camera,Vector((0,0,0)))
 manifest={'anchor':[round(origin.x*384),round((1-origin.y)*256)],'frames':frames,'clips':clips}
-# Toon pass thresholds the actual surface normals into shadow, body and highlight.
-def cel():
-    s.view_settings.view_transform='Standard'
-    s.view_settings.look='None'
-    s.cycles.use_denoising=False
-    for m in bpy.data.materials:
-        if not m.node_tree:continue
-        tree=m.node_tree
-        color=m.diffuse_color[:3]
-        tree.nodes.clear()
-        def node(n):return tree.nodes.new('ShaderNode'+n)
-        normal=node('NewGeometry')
-        dot=node('VectorMath');dot.operation='DOT_PRODUCT'
-        dot.inputs[1].default_value=(.54,-.48,.69)
-        ramp=node('ValToRGB')
-        ramp.color_ramp.interpolation='CONSTANT'
-        a,z=ramp.color_ramp.elements
-        a.color=tuple(v*t for v,t in zip(color,(.34,.36,.52)))+(1,)
-        z.position=.74
-        z.color=tuple(min(1,v*1.23+.016) for v in color)+(1,)
-        mid=ramp.color_ramp.elements.new(.13)
-        mid.color=tuple(v*.86 for v in color)+(1,)
-        em=node('Emission')
-        tree.links.new(normal.outputs['Normal'],dot.inputs[0])
-        tree.links.new(dot.outputs['Value'],ramp.inputs[0])
-        tree.links.new(ramp.outputs['Color'],em.inputs['Color'])
-        tree.links.new(em.outputs[0],node('OutputMaterial').inputs['Surface'])
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from shading import cel
 for style in ('model','cel'):
     if style=='cel':cel()
     for f in frames:
