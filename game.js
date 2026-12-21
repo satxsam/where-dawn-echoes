@@ -20,9 +20,15 @@ const defaults={
 let design=JSON.parse($('build').textContent)||clone(defaults);
 const floor=[0,605,1280], step=1/120, gold='#f8d594', mint='#94fff0', red='#ff6972';
 let mode='title',level=0,p,enemies,shots,fx,historyPath,ghost,ghostAt,clock=0,time=0,shake=0,stop=0,notice='',noticeT=0,damageFlash=0;
+let duet=false;
+const seals=[455,825];
+const onSeal=(a,x)=>a&&Math.abs(a.x-x)<65&&a.y>=598;
+const interlude=()=>level===4&&enemies[0]?.sealed;
+const puzzle=()=>level===2&&!enemies.length&&!duet||interlude();
 let collected=[],stats,previous=null,selected=0,helpBack='title',winT=0,studioBack,debug=false;
 const room=()=>design.rooms[level], rules=()=>design.rules;
-const keys=new Set(), taps=new Set(), held=(...a)=>a.some(k=>keys.has(k)), hit=(...a)=>a.some(k=>taps.has(k));
+let gamepad=false,padKeys=new Set();
+const keys=new Set(), taps=new Set(), held=(...a)=>a.some(k=>keys.has(k)||padKeys.has(k)), hit=(...a)=>a.some(k=>taps.has(k));
 let ac,bus,muted=false,nextNote=0,beat=0;
 function unlock(){
  if(!ac && window.AudioContext){ac=new AudioContext();bus=ac.createGain();bus.gain.value=muted?0:.46;bus.connect(ac.destination)}
@@ -56,31 +62,44 @@ function burst(x,y,color,n=15,v=200){
  }
 }
 function enemy([kind,x,y]){
- const hp={beetle:3,bat:2,bellguard:5,warden:26}[kind];
+ const hp={beetle:3,bat:2,bellguard:5,warden:34}[kind];
  return {kind,x,y,hp,max:hp,home:y,dir:-1,timer:1.4,age:0,phase:'approach',cycle:0,flash:0,marked:0,echoHit:0,
  h:{beetle:47,bat:56,bellguard:92,warden:166}[kind],w:{beetle:33,bat:30,bellguard:36,warden:57}[kind]};
 }
 function start(i,fresh=false){
  if(fresh)collected=[];
- level=i;mode='play';selected=0;clock=shake=stop=damageFlash=noticeT=winT=0;
+ duet=false;level=i;mode='play';selected=0;clock=shake=stop=damageFlash=noticeT=winT=0;
  stats={room:room().name,seconds:0,hits:0,parries:0,echoes:0,echoDamage:0};
  p={x:105,y:605,dir:1,vy:0,on:true,air:1,coyote:.09,buffer:0,health:6,inv:0,dash:0,cool:0,swing:0,reload:0,id:0,charge:1,run:0};
  enemies=room().mobs.map(enemy);shots=[];fx=[];historyPath=[];ghost=null;beat=0;
  chime(motif[i]/2);
 }
 function hurt(x){
- if(p.inv>0||p.dash>0)return;
+ if(mode!=='play'||p.inv>0||p.dash>0)return;
  p.health--;stats.hits++;p.inv=1.15;damageFlash=.32;shake=9;
  p.x=clamp(p.x+(p.x<x?-42:42),24,1256);
  burst(p.x,p.y-32,red);tone(180,.32,.24,'triangle',38);
- if(!p.health){mode='dead';selected=0;previous=clone(stats)}
+ if(p.health<=0){mode='dead';selected=0;previous=clone(stats)}
 }
-function wound(e,n,echo=false){
- if(e.hp<=0)return;
+function wound(e,n,echo=false,reflected=false){
+ if(e.hp<=0||e.sealed)return;
+ // Phase two: repeated real strikes close the visor until the Keeper attacks.
+ if(e.kind==='warden'&&e.hp<=e.max/2&&!echo&&!reflected){
+  if(e.armored){tone(970,.16,.09);burst(e.x,e.y-64,mint,6,100);return}
+  e.chain=(e.chain||0)+1;
+  if(e.chain>=3){e.armored=true;say('Guard raised. Your echo can strike through it.',1.75)}
+ }
+ if(echo)e.armored=false;
  e.hp-=n;e.flash=.13;shake=Math.max(shake,4);stop=.046;
  if(echo)stats.echoDamage+=n;
  else p.charge=Math.min(1,p.charge+.19);
  burst(e.x,e.y-e.h*.5,echo?mint:gold,12);tone(440,.13,.13,'triangle',88);
+ if(e.kind==='warden'&&e.hp<=e.max/2&&e.hp+n>e.max/2){
+  e.sealed=true;e.hp=e.max/2;e.timer=3.4;e.phase='sealed';e.x=640;e.y=382;
+  ghost=null;historyPath=[];shots=[];p.charge=1;duet=false;
+  say('The Keeper has taken the song. Light both circles again.',4);
+  chime(110);burst(e.x,e.y-86,red,60,500)
+ }
  if(e.hp<=0){burst(e.x,e.y-e.h*.5,gold,36,350);chime(220);shake=8}
 }
 function strike(a,echo){
@@ -110,6 +129,11 @@ function tickEnemy(e,dt){
  const boss=e.kind==='warden',bat=e.kind==='bat',small=e.kind==='beetle';
  const rage=boss&&e.hp<=e.max/2, dx=p.x-e.x,dist=Math.abs(dx);
  e.age+=dt;e.timer-=dt;e.flash-=dt;
+ if(e.sealed){
+  e.y=365+Math.sin(e.age*2)*12;
+  if(e.timer<=0){fire(e);e.timer=2.3}
+  return;
+ }
  if(e.phase==='approach'){
   e.dir=Math.sign(dx)||1;
   if(bat){
@@ -126,7 +150,7 @@ function tickEnemy(e,dt){
    if(boss)tone(85,e.timer,.18,'triangle',170);
   }
  }else if(e.phase==='warn'&&e.timer<=0){
-  e.phase='attack';e.timer=e.move==='rush'?.38:.19;
+  e.armored=false;e.chain=0;e.phase='attack';e.timer=e.move==='rush'?.38:.19;
   if(e.move==='shot'){fire(e);if(rage){fire(e,.28);fire(e,-.28)}}
   if(e.move==='quake'||e.move==='slam'){shake=12;tone(106,.52,.32,'triangle',29);burst(e.move==='quake'?e.target:e.x,e.y,red,45,480)}
  }else if(e.phase==='attack'){
@@ -153,9 +177,10 @@ function tick(dt){
  if(mode!=='play')return;
  if(stop>0){stop-=dt;return}
  stats.seconds=clock+=dt;noticeT-=dt;damageFlash-=dt;shake=Math.max(0,shake-43*dt);
+ if(puzzle()&&!ghost)p.charge=1;
  if(hit('KeyQ')){
   if(p.charge>=1&&historyPath.length>20&&!ghost){mode='echo';selected=0;chime(392);return}
-  say('Land strikes to charge your echo',1.2);
+  say(ghost?'Your echo is still playing':p.charge>=1?'Recording your path…':'Land strikes to charge your echo',1.2);
  }
  for(const k of ['inv','dash','cool','swing','reload','buffer','coyote'])p[k]-=dt;
  const dir=Number(held('ArrowRight','KeyD'))-Number(held('ArrowLeft','KeyA'));
@@ -168,7 +193,7 @@ function tick(dt){
  if(hit('ShiftLeft','ShiftRight','KeyK')&&p.cool<=0){
   p.dash=.15;p.cool=.65;p.inv=Math.max(.22,p.inv);p.vy=0;tone(450,.19,.08,'triangle',55);
  }
- if(held('KeyJ','KeyX')&&p.reload<=0){
+ if((held('KeyJ','KeyX')||hit('KeyJ','KeyX'))&&p.reload<=0){
   p.reload=.325;p.swing=.22;p.id++;tone(710,.115,.068,'triangle',82);
  }
  if(p.dash>0){p.x+=p.dir*rules().dash*dt/.15;burst(p.x,p.y-29,mint,2,90)}
@@ -187,18 +212,30 @@ function tick(dt){
  historyPath.push(snapshot());if(historyPath.length>rules().echo/step)historyPath.shift();
  p.charge=Math.min(1,p.charge+dt*.052);
  strike(p,false);
- if(ghost){strike(ghost[ghostAt++],true);if(ghostAt>=ghost.length)ghost=null}
+ if(ghost){strike(ghost[ghostAt++],true);if(ghost&&ghostAt>=ghost.length)ghost=null}
  const had=enemies.length;
  for(const b of shots){
   b.x+=dt*b.vx;b.y+=dt*b.vy;
   if(b.friendly){
-   for(const e of enemies)if(e.hp>0&&Math.abs(e.x-b.x)<e.w+10&&Math.abs(e.y-e.h/2-b.y)<e.h/2+10){wound(e,3);b.dead=true;break}
+   for(const e of enemies)if(e.hp>0&&Math.abs(e.x-b.x)<e.w+10&&Math.abs(e.y-e.h/2-b.y)<e.h/2+10){wound(e,3,false,true);b.dead=true;break}
   }else if(Math.abs(b.x-p.x)<26&&Math.abs(b.y-p.y+34)<40){hurt(b.x);b.dead=true}
  }
  shots=shots.filter(b=>!b.dead&&b.x>-20&&b.x<1300&&b.y>0&&b.y<655);
  enemies=enemies.filter(e=>e.hp>0);
  for(const e of enemies)tickEnemy(e,dt);
- if(had&&!enemies.length){shots=[];say('The bell is free. Approach it and press E.',3);chime(660)}
+ if(had&&!enemies.length){
+  shots=[];chime(660);
+  if(puzzle()){historyPath=[];ghost=null;say('Two voices open the choir. Light both circles at once.',4)}
+  else say('The bell is free. Approach it and press E.',3);
+ }
+ if(puzzle()&&ghost&&seals.every(x=>onSeal(p,x)||onSeal(ghost[ghostAt],x))){
+  duet=true;chime(440);chime(659,.15);
+  if(interlude()){
+   const boss=enemies[0];boss.sealed=false;boss.y=boss.home;boss.timer=.85;boss.phase='approach';
+   boss.cycle=2;shots=[];p.charge=1;shake=10;burst(640,500,mint,60,520);say('Flood tide. Your echo can break his guard.',3);
+  }else say('The choir remembers. Ring the bell above.',4);
+  seals.forEach(x=>burst(x,600,mint,40,400));
+ }
  for(const f of fx){f.x+=dt*f.vx;f.y+=dt*f.vy;f.vy+=dt*360;f.life-=dt}
  fx=fx.filter(f=>f.life>0);
  if(mode!=='play')return;
@@ -206,7 +243,8 @@ function tick(dt){
   collected[level]=true;chime(motif[level]*2);burst(p.x,p.y-42,gold,26);say(room().line,4);
  }
  if(hit('KeyE')&&near(room().bell,82)){
-  if(enemies.length)say('Silence the guards first.');
+  if(puzzle())say('Stand in one circle and send your echo to the other.');
+  else if(enemies.length)say('Silence the guards first.');
   else{
    previous=clone(stats);mode='clear';winT=0;selected=0;chime(motif[level]);
    if(level===4)motif.forEach((f,i)=>chime(f*(collected.filter(Boolean).length===5?2:1),.75+i*.42));

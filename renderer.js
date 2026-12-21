@@ -80,7 +80,7 @@ function title(){
  label('LAST BELL',x,242,94,white,'center',1.5);
  ornament(x,316,185);
  menu([['Begin journey',()=>start(0,true)],['How to play',help],['Design studio',studio]],x,409,61);
- label('↑ ↓   SELECT      /      ENTER   CONFIRM',x,655,14,'#c2c3b6','center',2,true);controls()
+ label(gamepad?'D-PAD   SELECT      /      A   CONFIRM':'↑ ↓   SELECT      /      ENTER   CONFIRM',x,655,14,'#c2c3b6','center',2,true);controls()
 }
 function platform([x,y,w]){
  let h=clamp(w*.22,58,126);
@@ -88,8 +88,8 @@ function platform([x,y,w]){
 }
 function backdrop(i,cam){
  c.save();
- c.filter=['none','hue-rotate(22deg)','hue-rotate(46deg)','hue-rotate(-18deg)','hue-rotate(125deg)'][i];
- c.drawImage(images.city,-50-cam,-42,1380,780);c.restore();
+ c.filter=['none','hue-rotate(22deg)','none','hue-rotate(-18deg)','none'][i];
+ c.drawImage(i===2?images.choir:i===4?images.tower:images.city,-50-cam,-42,1380,780);c.restore();
  rect(0,0,W,H,'#06182c49');
  veil(0,0,0,200,'#020812d9','transparent');
  veil(0,720,0,350,'#030913ed','transparent');
@@ -152,6 +152,10 @@ function monster(e,edit=false){
  const angle=warn?dir*-.19*s:active?dir*.27:phase==='recover'?dir*.13:0;
  art(kind==='bellguard'?'warden':kind,x,y,h+(bat?Math.sin(time*12)*7:Math.sin(time*3)*2),dir>0,0,angle);
  c.restore();
+ if(e.armored||e.sealed){
+  circle(x,y-85,104,'#a6f6ff99',false,3);
+  for(let j=0;j<6;j++){const a=j*Math.PI/3+time;diamond(x+104*Math.cos(a),y-85+104*Math.sin(a),11,mint)}
+ }
  if(!edit&&!boss&&e.hp<e.max){rect(x-24,y-h-10,48,4,ink);rect(x-24,y-h-10,48*e.hp/e.max,4,red)}
  if(debug)box(x-w,y-h,w*2,h,red)
 }
@@ -159,13 +163,13 @@ function hud(){
  const boss=enemies.find(e=>e.kind==='warden');
  for(let i=0;i<6;i++){diamond(54+i*31,48,19,gold);diamond(54+i*31,48,15,i<p.health?'#eb5556':ink);if(i<p.health)diamond(51+i*31,45,5,white)}
  rect(42,77,180,4,'#041820');rect(42,77,p.charge*180,4,mint);
- label(ghost?'REPLAYING':p.charge>=1?'Q   ECHO READY':'ECHO',42,99,14,mint,'left',2,true);
+ label(ghost?'REPLAYING':p.charge>=1?(gamepad?'RB   ECHO READY':'Q   ECHO READY'):'ECHO',42,99,14,mint,'left',2,true);
  label('0'+(level+1)+'    /    05',640,32,14,gold,'center',3,true);
  label(room().name,640,67,29,white,'center',2);
  feather(1000,49);label(collected.filter(Boolean).length+' / 5',1055,49,22);
  label('Ⅱ',1218,49,20);button(1218,49,65,65,pause);
- if(boss){
-  label(boss.hp>13?'THE FERRY KEEPER':'THE FERRY KEEPER   ·   FLOOD TIDE',640,646,16,gold,'center',3,true);
+ if(boss&&!boss.sealed){
+  label(boss.sealed?'THE STOLEN SONG':boss.hp>boss.max/2?'THE FERRY KEEPER':'THE FERRY KEEPER   ·   FLOOD TIDE',640,646,16,gold,'center',3,true);
   rect(354,663,572,8,ink);rect(354,663,572*boss.hp/boss.max,8,'#ed5754');diamond(640,667,9,gold);
  }
  let hint=['A D   Move      SPACE   Double jump      J   Strike      SHIFT   Dash      E   Ring',
@@ -173,17 +177,31 @@ function hud(){
  'Dash through red attacks. Your echo can repeat a full combo.',
  'Q   Freeze time and choose a spirit action.',''][level];
  if(!enemies.length)hint='Reach the glowing bell and press E';
- if(near(room().bell,82)&&!enemies.length)label('E   ·   Ring',room().bell[0],room().bell[1]-166,23,gold);
- if(noticeT>0){rect(235,120,810,46,'#05121ae0');label(notice,640,144,21,gold)}
- label(hint,640,659,19,white,'center',.35,true);
- label('ESC   Pause      ·      H   Controls      ·      TAB   Studio',640,697,15,dim,'center',1,true)
+ if(puzzle()){
+  const seen=seals.some(x=>historyPath.some(a=>onSeal(a,x)));
+  hint=ghost?'Run to the opposite circle while your echo plays.':seen?'Move to the other circle, then press Q and J to replay your path.':'Stand in a glowing circle for a moment. Your echo is recording.';
+ }
+ if(near(room().bell,82)&&!enemies.length&&!puzzle())label(gamepad?'Y   ·   Ring':'E   ·   Ring',room().bell[0],room().bell[1]-166,23,gold);
+ if(noticeT>0){rect(235,120,810,46,'#05121ae0');label(gamepad?notice.replace('press E','press Y'):notice,640,144,21,gold)}
+ if(gamepad)hint=hint.replace('A D   Move      SPACE   Double jump      J   Strike      SHIFT   Dash      E   Ring','Stick   Move      A   Double jump      X   Strike      B   Dash      Y   Ring').replace('press E','press Y').replace('Q and J','RB and X').replace('Q   ','RB   ');
+ if(hint)veil(0,632,0,682,'transparent','#020d19e8');
+ label(hint,640,663,19,white,'center',.35,true);
+ label(gamepad?'START   Pause      ·      TAB   Studio': 'ESC   Pause      ·      H   Controls      ·      TAB   Studio',640,697,15,dim,'center',1,true)
 }
 function world(edit=null){
  const r=edit||room();
  backdrop(edit?editIndex:level,edit?0:(p.x-640)*.055);
  if(!edit)c.save();
  if(!edit&&shake>0)c.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
- r.ledges.forEach(platform);shrine(r,!edit&&!enemies.length);
+ r.ledges.forEach(platform);shrine(r,!edit&&!enemies.length&&!puzzle());
+ if(!edit&&puzzle()){
+  for(const x of seals){
+   const lit=onSeal(p,x)||onSeal(ghost?.[ghostAt],x);
+   glow(x,595,lit?106:65,lit?mint:'#8ef9ff77');
+   c.save();c.translate(x,599);c.scale(1,.24);circle(0,0,63,lit?white:mint,false,6);c.restore();
+   label(lit?'♫':'♪',x,495,34,lit?white:mint)
+  }
+ }
  if(edit||!collected[level])feather(...r.memory);
  if(edit){
   for(const m of r.mobs)monster(enemy(m),true);
@@ -209,18 +227,18 @@ function overlay(){
  rect(0,0,W,H,mode==='echo'?'#02121bc9':'#030c13e3');
  if(mode==='help'){
   label('Field guide',640,94,50);ornament(640,145,150);
-  const rows=[['A  D   /   ←  →','Move across the rooftops'],['Space  × 2','Jump, then jump again in midair'],['Shift   /   K','Dash through an attack unharmed'],['J   /   X','Hold to strike. Hit incoming shots to reflect them.'],['Q','Freeze time. Replay your attacks or heal.'],['E','Ring the bell after defeating every guard'],['Tab   /   R','Open the studio or restart this room'],['Esc   /   M   /   F','Pause, mute or toggle fullscreen']];
+  const rows=gamepad?[['Stick   /   D-pad','Move across the rooftops'],['A  × 2','Jump, then jump again in midair'],['B','Dash through an attack unharmed'],['X','Hold to strike. Hit incoming shots to reflect them.'],['RB','Freeze time. X replays attacks and B heals.'],['Y','Ring the bell after defeating every guard'],['Tab   (keyboard)','Open the studio'],['Start','Pause or resume']]:[['A  D   /   ←  →','Move across the rooftops'],['Space  × 2','Jump, then jump again in midair'],['Shift   /   K','Dash through an attack unharmed'],['J   /   X','Hold to strike. Hit incoming shots to reflect them.'],['Q','Freeze time. Replay your attacks or heal.'],['E','Ring the bell after defeating every guard'],['Tab   /   R','Open the studio or restart this room'],['Esc   /   M   /   F','Pause, mute or toggle fullscreen']];
   rows.forEach(([a,b],i)=>{label(a,460,202+i*45,20,gold,'right');label(b,510,202+i*45,21,white,'left')});
   label('Find a feather on each roof to hear the full song.',640,580,21,mint);
   menu([['Return',backHelp]],640,648);return
  }
  if(mode==='echo'){
   art('spirit',640,220,110);label('An echo answers',640,275,49);ornament(640,328,170);
-  menu([['J   ·   Reprise',()=>cast(true)],['K   ·   Shelter',()=>cast(false)]],640,395,68);
+  menu([[gamepad?'X   ·   Reprise':'J   ·   Reprise',()=>cast(true)],[gamepad?'B   ·   Shelter':'K   ·   Shelter',()=>cast(false)]],640,395,68);
   const hits=new Set(historyPath.filter(a=>a.swing>0).map(a=>a.id)).size;
   label(selected?'Restore two hearts, clear projectiles and gain a moment of safety.':
   'Repeat the last '+(historyPath.length*step).toFixed(1)+' s along the teal path, including '+hits+' sword strikes.',640,553,22,mint);
-  label('ESC    Cancel',640,637,17,dim);return
+  label(gamepad?'START    Cancel':'ESC    Cancel',640,637,17,dim);return
  }
  if(mode==='clear'){
   const last=level===4,all=collected.filter(Boolean).length===5;

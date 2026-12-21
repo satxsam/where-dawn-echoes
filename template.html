@@ -15,7 +15,7 @@ h1,h2{font:2.45cqw Georgia;color:#ffebbe;margin:0 auto 0 0}h2{font-size:1.85cqw}
 label{display:block;margin:1cqw 0}output{float:right;color:#f1d196;font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;margin:.45cqw 0;height:1.25cqw;accent-color:#eaca8d;display:block}
 input[type=checkbox]{width:1.25cqw;height:1.25cqw;accent-color:#ffd995;vertical-align:middle}
-#stats{border-top:1px solid #45606a;margin:1.25cqw 0;padding-top:1cqw;color:#8ce3d9}
+#stats,#ref{font-size:1.01cqw;margin:.65cqw 0;color:#8ce3d9}#ref{color:#ecd196}#stats{border-top:1px solid #45606a;padding-top:.7cqw}button:disabled{opacity:.45}
 #stage{margin-bottom:1cqw}#note{color:#8ce3d9;margin-top:.7cqw}
 </style></head>
 <body><main><canvas width="1280" height="720" aria-label="The Last Bell. Enter to play. H for controls. Tab for studio.">The Last Bell</canvas>
@@ -29,7 +29,7 @@ Drag a ledge, enemy, feather or bell. Ground enemies and bells snap to a surface
 <label><input type="checkbox" id="debug"> Show hitboxes in play</label>
 <div class="row"><button id="undo">Undo</button><button id="reset">Reset room</button><button id="rules">Reset rules</button></div>
 <div id="stats"></div>
-<button id="save" class="primary">Save playable HTML ↓</button>
+<div id="ref"></div><div class="row"><button id="pin">Pin as A</button><button id="save" class="primary">Save playable HTML ↓</button></div>
 </div></section></main>
 <script type="application/json" id="build">CONFIG</script>
 <script>

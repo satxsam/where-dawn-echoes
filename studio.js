@@ -1,4 +1,5 @@
 // The workbench operates on the same data as the live simulation.
+let baseline=null;
 let editIndex=0,drag=null,undoStack=[],original,changed=false;
 const fields=[
  ['jump','Jump impulse',560,925,5,' px/s'],['speed','Run speed',215,480,5,' px/s'],
@@ -22,10 +23,14 @@ function sync(){
  const r=rules();
  $('note').textContent='Single jump ≈ '+Math.round(r.jump*r.jump/3640)+' px high, '+Math.round(2*r.jump*r.speed/1820)+' px across. '+(changed?'Applying restarts the selected room.':'Save a copy to keep your changes.');
  let s=previous;
- $('stats').textContent=s?s.room+' · '+s.seconds.toFixed(1)+' s · '+s.hits+' hits taken · '+s.parries+' parries · '+s.echoDamage+' replay damage':'Try cutting warning time to 0.65×. Can you still read the attack?';
+ const result=t=>t.seconds.toFixed(1)+' s  ·  '+t.hits+' hits taken  ·  '+t.parries+' parries  ·  '+t.echoDamage+' echo dmg';
+ $('stats').textContent=s?s.room+'  /  '+result(s):'Try warning time at 0.65×. Can you read the attack?';
+ $('pin').disabled=!s;
+ $('ref').textContent=baseline?'A  /  '+baseline.room+'  /  '+result(baseline):'';
+ $('pin').textContent=baseline?'Clear A':'Pin as A';
 }
 function studio(){
- if(mode==='play'||mode==='paused')previous=clone(stats);
+ if(mode==='play'||mode==='paused'||mode==='echo')previous=clone(stats);
  studioBack=mode;mode='studio';editIndex=level;original=JSON.stringify(design);undoStack=[];keys.clear();
  $('studio').className='open';$('stage').append(canvas);sync();
 }
@@ -35,6 +40,7 @@ function leave(test=false){
  if(test||changed)start(editIndex);else if(mode==='play')mode='paused';
  selected=0;
 }
+$('pin').onclick=()=>{baseline=baseline?null:clone(previous);sync()};
 $('room').onchange=()=>{editIndex=+$('room').value;sync()};
 $('close').onclick=()=>leave();$('test').onclick=()=>leave(true);
 $('debug').onchange=()=>debug=$('debug').checked;

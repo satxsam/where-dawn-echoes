@@ -29,7 +29,7 @@ function press(k){
 window.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(mode==='studio'&&!['Tab','Escape'].includes(e.code))return;
- e.preventDefault();if(e.repeat)return;unlock();keys.add(e.code);press(e.code)
+ e.preventDefault();if(e.repeat)return;gamepad=false;unlock();keys.add(e.code);press(e.code)
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',()=>{keys.clear();taps.clear();if(mode==='play')pause()});
@@ -47,7 +47,26 @@ canvas.onpointerdown=e=>{
  target(x,y)?.action()
 };
 canvas.onpointerup=canvas.onpointercancel=()=>{drag=null;canvas.style.cursor=mode==='studio'?'grab':'default'};
+// The browser standard mapping uses Xbox-style button names in prompts.
+function pollPad(){
+ let pad;
+ try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.mapping==='standard')}catch{}
+ if(!pad||mode==='studio'||document.hidden){padKeys.clear();if(!pad)gamepad=false;return}
+ const down=new Set(),btn=i=>pad.buttons[i]?.pressed;
+ if(btn(14)||pad.axes[0]<-.4)down.add('KeyA');
+ if(btn(15)||pad.axes[0]>.4)down.add('KeyD');
+ if(mode!=='play'){
+  if(btn(12)||pad.axes[1]<-.5)down.add('ArrowUp');
+  if(btn(13)||pad.axes[1]>.5)down.add('ArrowDown')
+ }
+ for(const [i,k] of [[0,'Space'],[1,'KeyK'],[2,'KeyJ'],[3,'KeyE'],[5,'KeyQ'],[9,'Escape']]){
+  if(btn(i))down.add(k)
+ }
+ for(const k of down)if(!padKeys.has(k)){gamepad=true;unlock();press(k)}
+ padKeys=down
+}
 function frame(now){
+ pollPad();
  const dt=Math.min(.075,(now-last)*.001);last=now;time+=dt;
  acc+=dt;
  while(acc>=step){
