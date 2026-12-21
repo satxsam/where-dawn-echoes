@@ -5,3 +5,7 @@ blender/__pycache__/
 .DS_Store
 
 .godot/
+
+# Local exports and signing credentials
+/dist/
+/export_credentials.cfg

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+ <defs>
+  <linearGradient id="dusk" x2=".22" y2="1">
+   <stop stop-color="#244968"/><stop offset=".55" stop-color="#101d39"/><stop offset="1" stop-color="#0b1024"/>
+  </linearGradient>
+  <linearGradient id="dawn" x2="0" y2="1">
+   <stop stop-color="#fff4c9"/><stop offset="1" stop-color="#ed9344"/>
+  </linearGradient>
+  <linearGradient id="feather" x2=".18" y2="1">
+   <stop stop-color="#fffefa"/><stop offset=".6" stop-color="#fff4de"/><stop offset="1" stop-color="#b3c3de"/>
+  </linearGradient>
+ </defs>
+ <rect x="16" y="16" width="480" height="480" rx="113" fill="url(#dusk)"/>
+ <rect x="25" y="25" width="462" height="462" rx="105" fill="none" stroke="#6194a9" stroke-opacity=".5" stroke-width="3"/>
+ <circle cx="256" cy="247" r="167" stroke="url(#dawn)" stroke-width="7" fill="none"/>
+ <path d="M256 45l10 24 18 10-18 10-10 25-10-25-18-10 18-10zM55 212l7 15 13 7-13 7-7 15-7-15-13-7 13-7zM457 212l7 15 13 7-13 7-7 15-7-15-13-7 13-7z" fill="#ffdc8a"/>
+ <path fill="#921939" d="M255 380Q164 449 86 399L50 362l60 3-14-26z"/>
+ <path fill="#ee3942" d="M233 362Q132 408 73 345l29-13-43-31q59-2 109 19z"/>
+ <path fill="#921939" d="M139 316q100 36 233 4l-17 70-107 66-90-65z"/>
+ <path fill="#eb363f" d="M133 311q130 43 249 0l-9 49q-39 41-128 66l-84-45z"/>
+ <path fill="url(#feather)" stroke="#131a33" stroke-width="9" stroke-linejoin="round" d="M256 151Q182 108 76 99l37 86-30-8 18 75q18 67 61 88l-4-24q36 47 98 66 62-19 98-66l-4 24q43-21 61-88l18-75-30 8 37-86Q330 108 256 151Z"/>
+ <path fill="#95abc9" d="M92 111Q217 158 256 228q39-70 164-117-72 63-109 115l-55 58-55-58z"/>
+ <g id="eye">
+  <path d="M131 177q76 19 108 75-26 81-81 45-31-23-27-120" fill="#15203a"/>
+  <path d="M150 203q50 17 71 53-34 59-60 13-10-21-11-66" fill="url(#dawn)"/>
+  <ellipse cx="191" cy="253" rx="17" ry="27" fill="#12142a"/>
+  <circle cx="183" cy="237" r="8" fill="#fff"/>
+ </g>
+ <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#eye" transform="translate(512,0) scale(-1,1)"/>
+ <path d="M256 257l25 27-25 54-25-54z" fill="#15182f"/>
+ <path d="M256 269l16 16-16 36-16-36z" fill="url(#dawn)"/>
+</svg>

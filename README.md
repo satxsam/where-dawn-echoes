@@ -6,6 +6,25 @@ Open [project.godot](project.godot) in Godot 4.8 and press **F5**, or double-cli
 
 To edit a single room, open its scene in the Godot editor and press **F6**. Try moving a ledge or changing an enemy's Kind in the Inspector. The [Godot guide](godot/README.md) links all five rooms and explains campaign order, controls and tests. The browser version also includes illustrated mode, the cast gallery and the in-game design studio.
 
+## Desktop releases
+
+On macOS, double-click **Build Releases.command** to build both desktop versions from the saved project. It uses the installed Godot 4.8 editor and its matching Windows x86_64 and macOS export templates. Install missing templates in **Editor → Manage Export Templates**.
+
+| Output relative to the project | What to share |
+|---|---|
+| `../dist/windows/WhereDawnEchoes.exe` | The single Windows x64 executable, including Godot and the game data |
+| `../dist/macos/WhereDawnEchoes.app` | The whole universal Mac app for Apple silicon and Intel |
+
+Players need no editor or separate runtime. These are local demo builds. Windows is unsigned and the Mac bundle is ad hoc signed without notarization. The operating system may warn when opening a downloaded copy.
+
+To verify the stock campaign against the data in both releases, run the following from the project root on a Mac.
+
+    "./Build Releases.command" --test
+
+The build checks the Windows executable format, embedded game data, Mac architectures, app signature and Mac startup. The optional playthrough runs both packaged campaigns using the Mac editor. Test the Windows executable on a PC to check native launch and input. Set `GODOT` to override the editor path or `WDE_DIST` to choose a different output directory. Rebuilds replace the two named outputs. Keep generated builds outside the source project.
+
+To export a single target in the editor, choose **Project → Export**, select **Windows Desktop** or **macOS**, then **Export Project** with debug disabled.
+
 ## Browser campaign
 
 **Animation lab** · Choose **Cast gallery** on the title screen and use the left and right arrows or D-pad to browse all eight characters. Press **V** or click the right stick to compare Cel, Studio and Illustrated. The same switch works in combat. Press **Tab** during play to edit and save a standalone copy with your chosen style.

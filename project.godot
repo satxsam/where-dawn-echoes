@@ -3,6 +3,7 @@ config_version=5
 
 [application]
 config/name="Where Dawn Echoes"
+config/icon="res://art/guardian-icon.svg"
 run/main_scene="res://godot/campaign.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
