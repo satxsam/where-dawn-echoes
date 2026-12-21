@@ -26,7 +26,10 @@ var feather := false
 var origin := Vector2.ZERO
 var particles := []
 var studio := false
-var pad := false
+var active_pad := -1
+var pad: bool:
+	get: return active_pad >= 0
+var disconnected := false
 var muted := false
 var sounds := {}
 var selection := 0
@@ -35,6 +38,10 @@ var consumed := {}
 var queued := {}
 
 func _ready():
+	Input.joy_connection_changed.connect(joy_changed)
+	var connected := Input.get_connected_joypads()
+	if not connected.is_empty():
+		active_pad = connected[0]
 	bind("left",[KEY_A,KEY_LEFT],JOY_BUTTON_DPAD_LEFT,-1)
 	bind("right",[KEY_D,KEY_RIGHT],JOY_BUTTON_DPAD_RIGHT,1)
 	bind("jump",[KEY_SPACE,KEY_W,KEY_UP],JOY_BUTTON_A)
@@ -57,15 +64,39 @@ func bind(action: String, codes: Array, button: int, axis := 0):
 		key.keycode = code
 		InputMap.action_add_event(action,key)
 	var joy := InputEventJoypadButton.new()
+	joy.device = -1  # Godot can change the device number after reconnecting.
 	joy.button_index = button
 	InputMap.action_add_event(action,joy)
 	if axis:
 		var stick := InputEventJoypadMotion.new()
+		stick.device = -1
 		stick.axis = JOY_AXIS_LEFT_X
 		stick.axis_value = axis
 		InputMap.action_add_event(action,stick)
 
+func joy_changed(device: int, connected: bool):
+	if connected:
+		if active_pad < 0:
+			active_pad = device
+		disconnected = false
+	elif device == active_pad:
+		active_pad = -1
+		for other in Input.get_connected_joypads():
+			if other != device:
+				active_pad = other
+				break
+		queued.clear()
+		consumed.clear()
+		if mode == "play":
+			mode = "pause"
+		disconnected = not pad and mode == "pause"
+
+func toggle_fullscreen():
+	var fullscreen := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if fullscreen else DisplayServer.WINDOW_MODE_FULLSCREEN)
+
 func restart():
+	disconnected = false
 	queued.clear()
 	p = Guardian.new($Guardian.position)
 	mode = "play"
@@ -93,14 +124,27 @@ func _input(event):
 			consumed.erase(action)
 		if mode != "play" and event.is_action_pressed(action):
 			consumed[action] = true
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > .5):
-		pad = true
+	var stick_moved: bool = event is InputEventJoypadMotion and event.axis == JOY_AXIS_LEFT_X and absf(event.axis_value) > .4
+	if stick_moved or (event is InputEventJoypadButton and event.pressed):
+		active_pad = event.device
+		disconnected = false
+		if mode == "pause":
+			if event.is_action_pressed("strike"):
+				restart()
+				return
+			if event.is_action_pressed("ring"):
+				toggle_sound()
+				return
+			if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_BACK:
+				toggle_fullscreen()
+				return
 	if event is InputEventKey and event.pressed and not event.echo:
-		pad = false
+		active_pad = -1
+		disconnected = false
 		match event.keycode:
 			KEY_R: restart()
 			KEY_M: toggle_sound()
-			KEY_F: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+			KEY_F: toggle_fullscreen()
 			KEY_ENTER: confirm()
 			KEY_DOWN, KEY_UP:
 				if mode == "echo":
@@ -136,7 +180,9 @@ func _input(event):
 func confirm():
 	match mode:
 		"title","clear","dead": restart()
-		"pause": mode = "play"
+		"pause":
+			disconnected = false
+			mode = "play"
 		"echo": cast(selection == 0)
 
 func _notification(what):

@@ -24,7 +24,9 @@ Select **Platforms → Moon** to adjust its width, position or world. The left e
 | Ring the bell | E | Y |
 | Pause or cancel Echo | Esc | Menu |
 | Cel or Studio rendering | V | Right stick click |
-| Restart, mute, fullscreen | R, M, F | Keyboard |
+| Restart, mute, fullscreen | R, M, F | While paused, use X, Y or View respectively |
+
+The title shows the connected controller name. Input works on any controller slot. Disconnecting the active controller during play pauses the room. Reconnect and press A or use Enter to resume.
 
 The Singer and Sentinel are vulnerable to your blade in Dusk. After the fight, stand on the left seal in Dawn for a second. Run right and switch to Dusk. Stop on the right seal and use Reprise immediately. Stay there while your recording lights the left seal. You can retry freely. Double jump onto the right moon ledge in Dusk, then double jump left to the upper bell. Ring it from anywhere along that ledge.
 

@@ -205,7 +205,7 @@ func hud():
 	text("FEATHER   "+("1" if g.feather else "0")+" / 1",1190,48,15,GOLD)
 	draw_rect(Rect2(0,631,1280,89),Color("04101ddc"))
 	text(hint(),640,657,19,PAPER)
-	text("A   Jump     X   Strike     B   Dash     LB   Shift     RB   Echo     Y   Bell     Menu   Pause" if g.pad else "A / D   Move     Space × 2   Jump     J   Strike     Shift   Dash     L   Shift     Q   Echo     E   Bell     Esc   Pause",640,694,16,DIM)
+	text("Stick / D-pad   Move     A × 2   Jump     X   Strike     B   Dash     LB   Shift     RB   Echo     Y   Bell     Menu   Pause" if g.pad else "A / D   Move     Space × 2   Jump     J   Strike     Shift   Dash     L   Shift     Q   Echo     E   Bell     Esc   Pause",640,694,16,DIM)
 
 func overlay():
 	draw_rect(Rect2(0,0,1280,720),Color("04101cc9"))
@@ -235,7 +235,10 @@ func overlay():
 	ornament(269,217)
 	if g.mode == "pause":
 		text("The Drowned Choir",640,322,29)
-		text("Defeat three guards, sing with your echo and ring the bell.",640,375,21,DIM)
+		if g.disconnected:
+			text("Controller disconnected. Reconnect or press Enter to resume.",640,375,21,GOLD)
+		else:
+			text("Defeat three guards, sing with your echo and ring the bell.",640,375,21,DIM)
 		text("Stick   Move        A × 2   Jump        X   Strike        B   Dash" if g.pad else "A / D   Move        Space × 2   Jump        J   Strike        Shift   Dash",640,443,18)
 		text("LB   Shift        RB   Echo        Y   Ring        R3   Style" if g.pad else "L   Shift        Q   Echo        E   Ring        V   Style",640,479,18)
 	elif g.mode == "clear":
@@ -246,7 +249,10 @@ func overlay():
 	var action := "Resume" if g.mode=="pause" else "Play again"
 	glow(Vector2(640,574),110,Color(GOLD,.1))
 	text(("A" if g.pad else "Enter")+"     "+action,640,574,25,GOLD)
-	text("F    Fullscreen         M    Sound         R    Restart",640,662,15,DIM)
+	if g.pad and g.mode == "pause":
+		text("View    Fullscreen         Y    "+("Unmute" if g.muted else "Mute")+"         X    Restart",640,662,16,DIM)
+	elif not g.pad:
+		text("F    Fullscreen         M    Sound         R    Restart",640,662,15,DIM)
 
 func title_screen():
 	draw_texture_rect(COVER,Rect2(0,0,1280,720),false)
@@ -264,6 +270,9 @@ func title_screen():
 	for d in [-1,1]:
 		diamond(Vector2(300+d*(119+6*sin(clock*3)),551),5.,GOLD)
 	text("A    Begin" if g.pad else "Enter    Begin",300,550,24,GOLD)
+	if g.pad:
+		var device: String = Input.get_joy_name(g.active_pad)
+		text(device if device else "Controller connected",300,614,16,TEAL)
 	text("Menu   Controls in play" if g.pad else "Esc   Controls in play       F   Fullscreen",300,651,15,DIM)
 
 func _draw():
