@@ -20,6 +20,8 @@ shader_parameter/night_hue = 0.384
 script = ExtResource("1")
 room_title = "A House of Wings"
 memory_line = "My brother learned to whistle our address."
+wind = 1.0
+water = 0.15
 intro = "Shift to Dusk to strike the Hollow Singer. A sword strike can reflect its song."
 route = "Double jump from the sun ledge on the right to the bell above."
 

@@ -70,7 +70,7 @@ func wound(game, damage: int, dark: bool, reflected := false):
 	hp -= damage
 	flash = .13
 	game.freeze = .046
-	game.sound(310 if hp > 0 else 660,.23)
+	game.sound("hit",1. if hp > 0 else .77)
 	game.sparks(pos-Vector2(0,h*.5),Color("ffe496"))
 	if kind == "warden" and hp == 18 and not game.duet and not game.seals.is_empty():
 		game.seal_regents()
@@ -123,6 +123,7 @@ func advance(game, dt: float):
 			pos.y = home-240+sin(age*2)*12
 			if timer <= 0:
 				fire(game)
+				game.sound("shot")
 				timer = 2.3
 		"approach":
 			face = -1 if dx < 0 else 1
@@ -152,7 +153,7 @@ func advance(game, dt: float):
 						fire(game,-.28)
 				if move == "quake" or move == "slam":
 					game.sparks(Vector2(target if move=="quake" else pos.x,pos.y),Color("ff6079"))
-				game.sound(145 if move != "shot" else 480,.2)
+				game.sound(move)
 		"attack":
 			if move == "rush":
 				pos.x = rush_x(dt)

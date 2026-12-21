@@ -36,6 +36,7 @@ Import **project.godot** from the repository root in Godot 4.8. **F5** runs the 
 | Ring the bell | E | Y |
 | Pause or cancel Echo | Esc | Menu |
 | Cel or Studio rendering | V | Right stick click |
+| Toggle music | N | D-pad up while paused |
 | Restart, mute, fullscreen | R, M, F | While paused, use X, Y or View respectively |
 
 The title shows the connected controller name. Input works on any controller slot. Disconnecting the active controller during play pauses the room. Reconnect and press A or use Enter to resume.
@@ -48,6 +49,19 @@ Enter or A continues after each bell. Restarting a room restores your hearts and
 
 The Mirror Hunter rushes when you switch to Dawn and fires when you switch to Dusk. In the Belfry, hit each Regent in its own world down to nine health. Light the two seals with Reprise while dodging incoming shots. Finish the twins within ten seconds of each other or the fallen Regent returns with five health. The red columns mark quake damage at every height. Dash through them or move clear.
 
+## Sound
+
+Try opening [The Drowned Choir](choir.tscn) in Godot and pressing **F6**. Listen for the whistle as you shift worlds. Dawn carries it over strings. Dusk answers in a lower register with a pulse underneath. **N** fades out the score so you can hear the water and wingbeats. **M** silences everything. Both settings last through retries and room changes until you quit.
+
+- To change a room, select its root and adjust **Wind**, **Water** and **Voices** under **Atmosphere** in the Inspector. Voices are part of the score. Wind and water remain audible with music off.
+- To rebalance the effects, edit the gains in [soundscape.gd](soundscape.gd). The campaign keeps one player per cue and six continuously looping tracks. The mix follows the world, menus and Regent phase. Sealing the twins silences the drums. Completing the duet brings them back at twice their original gain.
+- To change the melody or instruments, edit [render.py](../sound_design/render.py). All audio comes from synthesized tones, filtered noise and generated reverb. The repository includes the rendered stereo Vorbis loops and mono WAV effects in [audio](../audio). Playing or exporting the game requires no Python tooling.
+
+To regenerate the audio from the repository root, use Python 3 with NumPy and SoundFile installed in your Python environment. This overwrites the audio assets. Keep the Godot import settings so the six 64-second tracks loop together.
+
+    python3 sound_design/render.py
+    godot --headless --import
+
 ## Shared code and tests
 
 - **campaign.gd** advances through the ordered scenes. **room.gd** runs the shared 120 Hz simulation, input, effects, sound, bell and replay. Ghosts retain their recorded blade world.
@@ -59,5 +73,8 @@ Run these commands from the repository root with Godot on the command path.
     godot --headless --import
     godot --headless --script godot/test.gd
     godot --headless --script godot/test_campaign.gd
+    godot --headless --max-fps 60 --script godot/test_audio.gd
 
 The Choir test checks movement, combat and the upper bell. The campaign test starts each room independently, checks Hunter counters and the Regents' damage and revival rules, then plays through all five encounters, feathers, seals, bells and transitions. Both tests assume the original room layouts.
+
+The audio test uses the silent audio driver to sample the mix and check looping, crossfades, pause, mute, room transitions and the Regent percussion changes.

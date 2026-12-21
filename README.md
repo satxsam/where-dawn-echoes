@@ -6,6 +6,8 @@ Open [project.godot](project.godot) in Godot 4.8 and press **F5**, or double-cli
 
 To edit a single room, open its scene in the Godot editor and press **F6**. Try moving a ledge or changing an enemy's Kind in the Inspector. The [Godot guide](godot/README.md) links all five rooms and explains campaign order, controls and tests. The browser version also includes illustrated mode, the cast gallery and the in-game design studio.
 
+**Audio lab** · Shift with **L** or **LB** to hear Dawn and Dusk trade the same melody. Press **N** to isolate environmental sound and effects, or **M** to mute everything. The [audio guide](godot/README.md#sound) covers per-room ambience, mixing and synthesis.
+
 ## Desktop releases
 
 On macOS, double-click **Build Releases.command** to build both desktop versions from the saved project. It uses the installed Godot 4.8 editor and its matching Windows x86_64 and macOS export templates. Install missing templates in **Editor → Manage Export Templates**.

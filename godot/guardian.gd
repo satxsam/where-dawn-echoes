@@ -53,20 +53,20 @@ func move(game, dt: float, direction: int, keys: Dictionary):
 		grounded = false
 		dash = 0
 		vy = -game.jump_impulse
-		game.sound(570 if second else 390, .12)
+		game.sound("lift",1.19 if second else 1.)
 	if keys.has("dash") and cool <= 0:
 		stride = 190 * (1.45 if dark else 1.)
 		dash = .15
 		cool = .65
 		inv = maxf(.22,inv)
 		vy = 0
-		game.sound(185,.16)
+		game.sound("dash")
 	if keys.has("strike") and reload <= 0:
 		blade = dark
 		reload = .48 if dark else .26
 		swing = .22
 		serial += 1
-		game.sound(260 if dark else 735,.1)
+		game.sound("heavy" if dark else "blade")
 	if dash > 0:
 		pos.x += face * stride * dt / .15
 	else:
@@ -84,6 +84,7 @@ func move(game, dt: float, direction: int, keys: Dictionary):
 			if before <= y and pos.y >= y and ledge.solid() and ledge.above(pos.x):
 				if vy > 380:
 					land = .115
+					game.sound("land")
 				pos.y = y
 				grounded = true
 				vy = 0

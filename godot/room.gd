@@ -7,6 +7,10 @@ signal continued
 @export_multiline var memory_line := ""
 @export_multiline var intro := ""
 @export_multiline var route := ""
+@export_group("Atmosphere")
+@export_range(0.,1.,.05) var wind := .65
+@export_range(0.,1.,.05) var water := .65
+@export_range(0.,1.,.05) var voices := 0.
 @export_group("Tuning")
 
 const Guardian = preload("res://godot/guardian.gd")
@@ -45,14 +49,21 @@ var active_pad := -1
 var pad: bool:
 	get: return active_pad >= 0
 var disconnected := false
-var muted := false
-var sounds := {}
+var audio
+var muted := false:
+	set(value):
+		muted = value
+		if muted and audio != null:
+			audio.silence()
 var selection := 0
 var parries := 0
 var consumed := {}
 var queued := {}
 
 func _ready():
+	if audio == null: # Standalone F6 playtest
+		audio = preload("res://godot/soundscape.gd").new()
+		add_child(audio)
 	Input.joy_connection_changed.connect(joy_changed)
 	var connected := Input.get_connected_joypads()
 	if not connected.is_empty():
@@ -161,6 +172,9 @@ func _input(event):
 			if event.is_action_pressed("ring"):
 				toggle_sound()
 				return
+			if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_DPAD_UP:
+				audio.music_enabled = not audio.music_enabled
+				return
 			if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_BACK:
 				toggle_fullscreen()
 				return
@@ -170,6 +184,7 @@ func _input(event):
 		match event.keycode:
 			KEY_R: restart()
 			KEY_M: toggle_sound()
+			KEY_N: audio.music_enabled = not audio.music_enabled
 			KEY_F: toggle_fullscreen()
 			KEY_ENTER: confirm()
 			KEY_DOWN, KEY_UP:
@@ -237,7 +252,8 @@ func _physics_process(dt):
 	if not stopped:
 		queued.clear()
 
-func _process(_dt):
+func _process(dt):
+	audio.mix(self,dt)
 	var shader = $Sky.material
 	shader.set_shader_parameter("dusk",p.dark)
 	shader.set_shader_parameter("origin",origin)
@@ -255,7 +271,7 @@ func change_world():
 		if enemy.kind == "hunter":
 			enemy.counter_shift(self)
 	sparks(origin,Color("bdacff") if p.dark else Color("ffdf9a"))
-	sound(196 if p.dark else 523,.54)
+	sound("shift" if p.dark else "dawn")
 
 func tell(note: String, seconds := 2.):
 	message = note
@@ -269,7 +285,7 @@ func hurt(x: float):
 	p.flinch = .23
 	p.pos.x = clampf(p.pos.x+(-42 if p.pos.x < x else 42),24,1256)
 	sparks(p.pos-Vector2(0,38),Color("ff5854"))
-	sound(110,.28)
+	sound("hurt")
 	if p.health <= 0:
 		mode = "dead"
 
@@ -298,7 +314,7 @@ func strike(a: Dictionary, echo: bool):
 			shot.dark = a.dark
 			shot.vel = shot.pos.direction_to(target.pos-Vector2(0,target.h*.5))*720
 			parries += 1
-			sound(880,.24)
+			sound("parry")
 			sparks(shot.pos,Color("9ffff2"))
 
 func advance_shots():
@@ -320,7 +336,7 @@ func cast(replay: bool):
 	queued.clear()
 	mode = "play"
 	p.charge = 0.
-	sound(587,.54)
+	sound("reprise" if replay else ("nightfall" if p.dark else "shelter"))
 	if replay:
 		tape = history.duplicate()
 		frames = 0
@@ -359,7 +375,7 @@ func seal_regents():
 	regent.timer = 3.4
 	regent.pos = (seals[0]+seals[1])*.5 - Vector2(0,223)
 	tell("The Regents are sealed. Light both circles across worlds.",3.)
-	sound(110,.8)
+	sound("seal")
 	sparks(regent.pos-Vector2(0,85),Color("ff6079"))
 
 func on_seal(a, index: int) -> bool:
@@ -405,7 +421,7 @@ func simulate(direction: int, keys: Dictionary):
 	if had and guards.is_empty():
 		shots.clear()
 		regent = null
-		sound(660,.7)
+		sound("free")
 		if puzzle():
 			clear_echo()
 			tell("The choir needs two voices. Stand on the left seal in Dawn.",2.)
@@ -425,8 +441,7 @@ func simulate(direction: int, keys: Dictionary):
 			tell("The choir remembers. Ring the bell above.")
 		for seal in seals:
 			sparks(seal,Color("9bffee"))
-		sound(523,1.1)
-		sound(784,1.)
+		sound("duet")
 	if tape.size():
 		frames += 1
 		if frames == tape.size():
@@ -443,7 +458,7 @@ func simulate(direction: int, keys: Dictionary):
 		return
 	if not feather and (p.pos-Vector2(0,37)).distance_to($Feather.position) < 49:
 		feather = true
-		sound(988,.7)
+		sound("feather")
 		tell(memory_line,3.)
 	if keys.has("ring"):
 		if puzzle():
@@ -454,48 +469,15 @@ func simulate(direction: int, keys: Dictionary):
 			tell(route)
 		else:
 			mode = "clear"
-			for pitch in [392,494,587,784]:
-				sound(pitch,2.)
+			sound("call")
 
 func sparks(at: Vector2, color: Color):
 	for i in 18:
 		particles.append({pos=at,vel=Vector2.from_angle(i*2.4)*(75+i*10),life=.4,color=color})
 
-# Cache short synthesized notes. No audio files or streaming dependencies.
-func sound(hz: int, length: float):
-	if muted or DisplayServer.get_name() == "headless":
-		return
-	var key := Vector2(hz,length)
-	if not sounds.has(key):
-		var wav := AudioStreamWAV.new()
-		wav.mix_rate = 22050
-		wav.format = AudioStreamWAV.FORMAT_16_BITS
-		var data := PackedByteArray()
-		data.resize(roundi(length*wav.mix_rate)*2)
-		for i in int(data.size()/2):
-			var t := float(i)/wav.mix_rate
-			var a := TAU*t*hz
-			var envelope := minf(1.,t*250)*pow(1.-t/length,3)
-			data.encode_s16(i*2,roundi((sin(a)+.32*sin(2.01*a)+.13*sin(4.14*a))*4200*envelope))
-		wav.data = data
-		sounds[key] = wav
-	var player := AudioStreamPlayer.new()
-	add_child(player)
-	player.stream = sounds[key]
-	player.finished.connect(player.queue_free)
-	player.play()
+func sound(cue: String, speed := 1.):
+	if not muted:
+		audio.play(cue,speed)
 
 func toggle_sound():
 	muted = not muted
-	if muted:
-		for child in get_children():
-			if child is AudioStreamPlayer:
-				child.stop()
-				child.queue_free()
-	else:
-		sound(784,.24)
-
-func _exit_tree():
-	for child in get_children():
-		if child is AudioStreamPlayer:
-			child.stop()

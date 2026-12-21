@@ -20,6 +20,9 @@ shader_parameter/night_hue = -0.314
 script = ExtResource("1")
 room_title = "The Empty Ferry"
 memory_line = "The ferryman heard him. So did the keeper of the tower."
+wind = 0.55
+water = 0.95
+voices = 0.2
 intro = "The Mirror Hunter counters each shift. Expect a rush in Dawn and a shot in Dusk."
 route = "The ferry bell hangs above the far right platform."
 

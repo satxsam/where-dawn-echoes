@@ -3,14 +3,17 @@ extends Node
 # Order is editable in the Inspector. Each PackedScene also runs on its own.
 @export var rooms: Array[PackedScene]
 var current
+var audio := preload("res://godot/soundscape.gd").new()
 var index := 0
 var feathers := 0
 
 func _ready():
+	add_child(audio)
 	open_room(0)
 
 func open_room(number: int):
 	var next = rooms[number].instantiate()
+	next.audio = audio
 	var device: int = current.active_pad if current != null else -1
 	var switching := current != null
 	if current != null:

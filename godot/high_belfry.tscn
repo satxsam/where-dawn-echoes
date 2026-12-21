@@ -19,6 +19,9 @@ shader_parameter/night = ExtResource("3")
 script = ExtResource("1")
 room_title = "The High Belfry"
 memory_line = "I still whistle it sometimes. Just to see who answers."
+wind = 0.85
+water = 0.0
+voices = 0.35
 intro = "Strike each Regent in its own world. Bring both down to nine hearts."
 route = "Return to the bell in the middle of the floor."
 

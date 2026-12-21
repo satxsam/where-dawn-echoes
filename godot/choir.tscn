@@ -19,6 +19,9 @@ shader_parameter/night = ExtResource("3")
 script = ExtResource("1")
 room_title = "The Drowned Choir"
 memory_line = "When the water took the street, he whistled all night."
+wind = 0.25
+water = 1.0
+voices = 0.8
 intro = "Shift to Dusk to hit the Singer and the armored Sentinel."
 route = "Double jump from the right moon ledge in Dusk to reach the bell."
 

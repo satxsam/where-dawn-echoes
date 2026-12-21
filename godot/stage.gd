@@ -310,10 +310,11 @@ func overlay():
 		action = "Return to title" if last else "Continue"
 	glow(Vector2(640,574),110,Color(GOLD,.1))
 	text(("A" if g.pad else "Enter")+"     "+action,640,574,25,GOLD)
+	var music := "Music "+("off" if g.audio.music_enabled else "on")
 	if g.pad and g.mode == "pause":
-		text("View    Fullscreen         Y    "+("Unmute" if g.muted else "Mute")+"         X    Restart",640,662,16,DIM)
+		text("View    Fullscreen         Y    "+("Unmute" if g.muted else "Mute")+"         D-pad up    "+music+"         X    Restart",640,662,16,DIM)
 	elif not g.pad:
-		text("F    Fullscreen         M    Sound         R    Restart",640,662,15,DIM)
+		text("F    Fullscreen         M    "+("Unmute" if g.muted else "Mute")+"         N    "+music+"         R    Restart",640,662,15,DIM)
 
 func title_screen():
 	draw_texture_rect(COVER,Rect2(0,0,1280,720),false)
