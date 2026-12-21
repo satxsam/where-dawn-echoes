@@ -99,6 +99,8 @@ func sigil(at: Vector2, dark: bool):
 func guard(e):
 	var bat: bool = e.kind == "bat"
 	var dormant: bool = bat and not g.p.dark
+	var boss: bool = e.kind == "warden"
+	var key: String = ("dusk" if g.p.dark else "dawn") if boss else e.kind
 	var at: Vector2 = e.pos-Vector2(0,e.h*.5 if bat else 2)
 	var head: Vector2 = e.pos-Vector2(0,e.h+26)
 	var tint := Color.WHITE
@@ -107,6 +109,8 @@ func guard(e):
 		sigil(head,true)
 	elif e.flash > 0:
 		tint = Color(3,3,3)
+	elif e.kind == "hunter" and g.p.dark:
+		tint = Color(.9,.9,1.6)
 	elif e.kind == "bellguard":
 		if not g.p.dark:
 			sigil(head+Vector2(40,0),true)
@@ -118,18 +122,32 @@ func guard(e):
 			glow(head,28,Color(RED,.9))
 			text("!",head.x,head.y,28)
 		if e.move == "shot":
-			glow(at,57,Color(RED,.7))
+			var source: Vector2 = e.pos-Vector2(0,e.h*.57)
+			glow(source,57,Color(RED,.7))
 			if warn:
-				draw_circle(at,6+28*e.timer/e.warning,PAPER,false,2.)
+				draw_circle(source,6+28*e.timer/e.warning,PAPER,false,2.)
+		elif e.move == "quake":
+			for offset in e.QUAKE_OFFSETS:
+				var x: float = e.target+offset
+				var radius: float = e.QUAKE_RADIUS
+				draw_rect(Rect2(x-radius,0,2*radius,e.home),Color(RED,.17+.26*(1-e.timer/e.warning)) if warn else Color(PAPER,.65))
+				draw_line(Vector2(x,0),Vector2(x,e.home),RED if warn else PAPER,2. if warn else 12.)
+				diamond(Vector2(x,e.home-10),7.,PAPER)
 		else:
-			var bounds := Rect2(e.pos-Vector2(132,85),Vector2(264,85))
+			var r: float = e.slam_radius()
+			var bounds := Rect2(e.pos-Vector2(r,85),Vector2(2*r,85))
 			if e.move == "rush":
-				var far := clampf(e.pos.x+e.face*(241 if e.kind=="beetle" else 348),23,1257)
+				var far: float = e.rush_x(.38 if warn else e.timer)
 				bounds = Rect2(e.pos-Vector2(0,e.h),Vector2(far-e.pos.x,e.h)).abs()
 			draw_rect(bounds,Color(RED,.31) if warn else Color(PAPER,.62))
 			draw_line(Vector2(bounds.position.x,bounds.end.y-3),bounds.end-Vector2(0,3),RED,4.)
-	pose(CAST[style],cast[e.kind],e.pose(),at,e.face,e.h/cast[e.kind].pixels,tint)
-	if e.hp < e.total and not dormant:
+	pose(CAST[style],cast[key],e.pose(),at,e.face,e.h/cast[key].pixels,tint)
+	if e.phase == "sealed":
+		var center: Vector2 = at-Vector2(0,85)
+		draw_circle(center,104,Color(TEAL,.7),false,3.,true)
+		for i in 6:
+			diamond(center+Vector2.from_angle(i*PI/3+clock)*104,6.,TEAL)
+	if not boss and e.hp < e.total and not dormant:
 		var start: Vector2 = head+Vector2(-24,14)
 		draw_rect(Rect2(start,Vector2(48,4)),INK)
 		draw_rect(Rect2(start,Vector2(48.*e.hp/e.total,4)),RED)
@@ -148,11 +166,11 @@ func scenery():
 		draw_colored_polygon(PackedVector2Array([Vector2(0,-23),Vector2(8,-11),Vector2(7,1),Vector2(0,15),Vector2(-7,6),Vector2(-2,5),Vector2(-8,0),Vector2(-6,-13)]),PAPER)
 		draw_line(Vector2(0,-13),Vector2(0,22),Color("a86620"),1.8)
 		draw_set_transform(Vector2.ZERO)
-	if g.duet:
+	if g.unlocked():
 		var at: Vector2 = g.get_node("Bell").position-Vector2(0,62)
 		glow(at,105,Color(GOLD,.55))
 		draw_circle(at,55+sin(clock*3)*4,GOLD,false,2.,true)
-	elif g.guards.is_empty():
+	elif g.puzzle():
 		for i in 2:
 			var at: Vector2 = g.seals[i]-Vector2(0,6)
 			var color := GOLD if i == 0 else MOON
@@ -167,15 +185,25 @@ func scenery():
 func hint() -> String:
 	var shift := "LB" if g.pad else "L"
 	var echo := "RB then X" if g.pad else "Q then J"
+	if g.unlocked() and g.at_bell():
+		return ("Y" if g.pad else "E")+"    Ring the bell"
+	if g.regent and g.regent.revive > 0:
+		if g.regent.pools[int(g.p.dark)] == 0:
+			return shift+"    Shift to strike the surviving Regent before the twin revives."
+		return "Defeat the surviving Regent before the twin revives."
 	if g.elapsed < g.until:
 		return g.message
-	if g.duet:
-		if g.at_bell():
-			return ("Y" if g.pad else "E")+"    Ring the bell"
-		return "Double jump from the right moon ledge in Dusk to reach the bell."
-	if not g.guards.is_empty():
-		if not g.p.dark and g.guards.any(func(e): return e.kind!="beetle"):
+	if g.unlocked():
+		return g.route
+	if not g.puzzle():
+		if g.regent:
+			if g.regent.pools[int(g.p.dark)] == (0 if g.duet else 9):
+				return shift+"    Shift to strike the other Regent."
+			return "Dash out of the red columns. Your echo keeps its recorded blade."
+		if not g.p.dark and g.guards.any(func(e): return e.kind in ["bat","bellguard"]):
 			return shift+"    Shift to Dusk to strike moon-marked guards."
+		if g.guards.any(func(e): return e.kind == "hunter"):
+			return "The Hunter rushes in Dawn and fires in Dusk. Strike to reflect a shot."
 		return "Strike incoming shots to reflect them. Dash through red warnings."
 	if not g.tape.is_empty():
 		return "Stay on your seal while the echo retraces your steps."
@@ -185,6 +213,25 @@ func hint() -> String:
 				return "Stay here. Press "+echo+" to replay your other voice."
 			return "Run to the "+("right seal in Dusk" if i==0 else "left seal in Dawn")+".    "+shift+"   Shift"
 	return "Stand on the left seal in Dawn or the right seal in Dusk. Your echo is recording."
+
+func regent_hud():
+	var boss = g.regent
+	for i in 2:
+		var x := 360+i*560
+		var color := GOLD if i==0 else MOON
+		var label := "DAWN" if i==0 else "DUSK"
+		var hp: int = boss.pools[i]
+		text(label+"  REGENT     %d / 18" % hp,x,646,15,color)
+		draw_rect(Rect2(x-170,661,340,7),Color("263046"))
+		draw_rect(Rect2(x-170,661,340.*hp/18,7),color)
+		if not g.duet:
+			diamond(Vector2(x,664),6.,PAPER)
+		if i == int(g.p.dark):
+			sigil(Vector2(x+(-198 if i==0 else 198),654),g.p.dark)
+	if boss.revive>0:
+		text("Revival in %d s" % ceili(boss.revive),640,654,20,RED)
+	else:
+		text("BREAK BOTH SEALS" if not g.duet else "FINAL DUET",640,654,14,TEAL)
 
 func hud():
 	for i in 6:
@@ -199,11 +246,15 @@ func hud():
 	sigil(Vector2(246,47),g.p.dark)
 	text("DUSK" if g.p.dark else "DAWN",302,46,18,MOON if g.p.dark else GOLD)
 	draw_rect(Rect2(230,72,102*clampf(1.-g.p.shift/.5,0,1),4),MOON if g.p.dark else GOLD)
-	text("03    /    05",640,27,14,GOLD)
-	text("The Drowned Choir",640,62,30)
+	text("%02d    /    %02d" % [g.chapter,g.chapters] if g.chapters>1 else "ROOM  STUDY",640,27,14,GOLD)
+	text(g.room_title,640,62,30)
 	text("STUDIO" if style else "CEL",1080,48,15,DIM)
-	text("FEATHER   "+("1" if g.feather else "0")+" / 1",1190,48,15,GOLD)
+	text("FEATHERS   %d / %d" % [g.previous_feathers+int(g.feather),g.chapters],1190,48,15,GOLD)
 	draw_rect(Rect2(0,631,1280,89),Color("04101ddc"))
+	if g.regent and not g.puzzle():
+		regent_hud()
+		text(hint(),640,693,18,PAPER)
+		return
 	text(hint(),640,657,19,PAPER)
 	text("Stick / D-pad   Move     A × 2   Jump     X   Strike     B   Dash     LB   Shift     RB   Echo     Y   Bell     Menu   Pause" if g.pad else "A / D   Move     Space × 2   Jump     J   Strike     Shift   Dash     L   Shift     Q   Echo     E   Bell     Esc   Pause",640,694,16,DIM)
 
@@ -229,24 +280,34 @@ func overlay():
 		text(info,640,511,20,TEAL)
 		text("Menu    Cancel" if g.pad else "Esc    Cancel",640,603,16,DIM)
 		return
-	var heading: String = {"pause":"Paused","dead":"Lost to the tide","clear":"A whistle in reply"}[g.mode]
+	var last: bool = g.chapter == g.chapters
+	var all_found: bool = g.previous_feathers+int(g.feather) == g.chapters
+	var heading: String = {"pause":"Paused","dead":"Lost to the tide","clear":"Bell %d of %d" % [g.chapter,g.chapters]}[g.mode]
+	if g.mode=="clear" and last:
+		heading = "Bell restored" if g.chapters == 1 else "A whistle in reply" if all_found else "The ferry returns"
 	text("D A W N     &     D U S K",640,123,17,GOLD)
 	text(heading,640,203,64)
 	ornament(269,217)
 	if g.mode == "pause":
-		text("The Drowned Choir",640,322,29)
+		text(g.room_title,640,322,29)
 		if g.disconnected:
 			text("Controller disconnected. Reconnect or press Enter to resume.",640,375,21,GOLD)
 		else:
-			text("Defeat three guards, sing with your echo and ring the bell.",640,375,21,DIM)
+			text(g.intro,640,375,20,DIM)
 		text("Stick   Move        A × 2   Jump        X   Strike        B   Dash" if g.pad else "A / D   Move        Space × 2   Jump        J   Strike        Shift   Dash",640,443,18)
 		text("LB   Shift        RB   Echo        Y   Ring        R3   Style" if g.pad else "L   Shift        Q   Echo        E   Ring        V   Style",640,479,18)
 	elif g.mode == "clear":
-		text("When the water took the street, he whistled all night." if g.feather else "Two voices, one bell. A feather still waits on the moon ledge.",640,370,23)
+		text(g.memory_line if g.feather else "A golden feather still drifts above these roofs.",640,344,23,GOLD)
+		if last and g.chapters>1:
+			text("Two small voices carry over the water. This time, the boat turns back." if all_found else "Across the drowned city, a lantern stirs.",640,394,20,DIM)
+		else:
+			text(g.room_title,640,394,20,DIM)
 		text("%.1f s     /     %d parries     /     %d hearts" % [g.elapsed,g.parries,g.p.health],640,450,19,TEAL)
 	else:
 		text("Dash through red warnings or reflect a shot with your blade.",640,382,22,DIM)
 	var action := "Resume" if g.mode=="pause" else "Play again"
+	if g.mode == "clear" and g.chapters>1:
+		action = "Return to title" if last else "Continue"
 	glow(Vector2(640,574),110,Color(GOLD,.1))
 	text(("A" if g.pad else "Enter")+"     "+action,640,574,25,GOLD)
 	if g.pad and g.mode == "pause":
@@ -265,8 +326,8 @@ func title_screen():
 	text("W H E R E",300,158,22,GOLD)
 	text("Dawn Echoes",300,237,79)
 	text("D A W N     &     D U S K",300,321,18,GOLD)
-	text("The Drowned Choir",300,410,30)
-	text("Fight the guards. Sing with your echo.",300,458,18,DIM)
+	text(g.room_title if g.chapters == 1 else "Five bells. Two worlds.",300,410,30)
+	text("Defeat the guards and ring the bell." if g.chapters == 1 else "Call the ferry back to the drowned city.",300,458,18,DIM)
 	for d in [-1,1]:
 		diamond(Vector2(300+d*(119+6*sin(clock*3)),551),5.,GOLD)
 	text("A    Begin" if g.pad else "Enter    Begin",300,550,24,GOLD)

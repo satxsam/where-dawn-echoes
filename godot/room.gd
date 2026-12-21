@@ -1,5 +1,14 @@
 extends Node2D
 
+signal continued
+
+@export_group("Room")
+@export var room_title := ""
+@export_multiline var memory_line := ""
+@export_multiline var intro := ""
+@export_multiline var route := ""
+@export_group("Tuning")
+
 const Guardian = preload("res://godot/guardian.gd")
 const Guard = preload("res://godot/guard.gd")
 const STEP := 1.0/120
@@ -8,7 +17,13 @@ const STEP := 1.0/120
 @export_range(.5,2.,.05) var warning_scale := 1.
 @export_range(1.,6.,.25) var echo_seconds := 3.
 @onready var platforms := $Platforms.get_children()
-@onready var seals := [$DawnSeal.position,$DuskSeal.position]
+@onready var seals := [$DawnSeal.position,$DuskSeal.position] if has_node("DawnSeal") and has_node("DuskSeal") else []
+# A standalone scene has no campaign parent and simply replays on completion.
+var chapter := 1
+var chapters := 1
+var previous_feathers := 0
+var regent
+var advancing := false
 var p
 var mode := "title"
 var guards := []
@@ -101,8 +116,16 @@ func restart():
 	p = Guardian.new($Guardian.position)
 	mode = "play"
 	guards.clear()
+	regent = null
 	for marker in $Guards.get_children():
-		guards.append(Guard.new(marker))
+		var enemy = Guard.new(marker)
+		for ledge in platforms:
+			if absf(ledge.position.y-enemy.home)<1 and ledge.above(enemy.pos.x):
+				enemy.span = Vector2(ledge.position.x,ledge.position.x+ledge.width)
+				break
+		guards.append(enemy)
+		if enemy.kind == "warden":
+			regent = enemy
 	shots.clear()
 	tape = []
 	history = []
@@ -111,13 +134,16 @@ func restart():
 	freeze = 0
 	elapsed = 0
 	duet = false
-	feather = false
+	if chapters == 1:
+		feather = false
 	parries = 0
 	for ledge in platforms:
 		ledge.dusk = false
-	tell("Shift to Dusk to hit the Singer and the armored Sentinel.",4.)
+	tell(intro,4.)
 
 func _input(event):
+	if advancing:
+		return
 	# Actions used to close a menu must be released before gameplay sees them.
 	for action in ["jump","dash","strike"]:
 		if event.is_action_released(action):
@@ -179,7 +205,13 @@ func _input(event):
 
 func confirm():
 	match mode:
-		"title","clear","dead": restart()
+		"clear":
+			if continued.has_connections():
+				advancing = true
+				continued.emit()
+			else:
+				restart()
+		"title","dead": restart()
 		"pause":
 			disconnected = false
 			mode = "play"
@@ -219,6 +251,9 @@ func change_world():
 	origin = p.pos-Vector2(0,40)
 	for ledge in platforms:
 		ledge.dusk = p.dark
+	for enemy in guards:
+		if enemy.kind == "hunter":
+			enemy.counter_shift(self)
 	sparks(origin,Color("bdacff") if p.dark else Color("ffdf9a"))
 	sound(196 if p.dark else 523,.54)
 
@@ -304,6 +339,29 @@ func cast(replay: bool):
 		shots = shots.filter(func(s): return s.friendly)
 		tell("Shelter   /   Two hearts restored")
 
+func puzzle() -> bool:
+	return not duet and not seals.is_empty() and (guards.is_empty() or (regent != null and regent.phase == "sealed"))
+
+func unlocked() -> bool:
+	return guards.is_empty() and not puzzle()
+
+func clear_echo():
+	history = []
+	tape = []
+	ghost = {}
+	frames = 0
+	shots.clear()
+	p.charge = 1.
+
+func seal_regents():
+	clear_echo()
+	regent.phase = "sealed"
+	regent.timer = 3.4
+	regent.pos = (seals[0]+seals[1])*.5 - Vector2(0,223)
+	tell("The Regents are sealed. Light both circles across worlds.",3.)
+	sound(110,.8)
+	sparks(regent.pos-Vector2(0,85),Color("ff6079"))
+
 func on_seal(a, index: int) -> bool:
 	return a.dark == (index == 1) and absf(a.pos.x-seals[index].x) < 65 and absf(a.pos.y-seals[index].y) <= 7
 
@@ -315,7 +373,7 @@ func at_bell() -> bool:
 	if absf(p.pos.x-bell.x)<82 and absf(p.pos.y-37-bell.y)<119:
 		return true
 	for ledge in platforms:
-		if ledge.position.y == bell.y and p.pos.y == bell.y and ledge.above(p.pos.x) and ledge.above(bell.x):
+		if ledge.position.y == bell.y and ledge.position.y != $Platforms/Floor.position.y and p.pos.y == bell.y and ledge.above(p.pos.x) and ledge.above(bell.x):
 			return true
 	return false
 
@@ -326,7 +384,7 @@ func simulate(direction: int, keys: Dictionary):
 		freeze -= STEP
 		return
 	elapsed += STEP
-	if guards.is_empty() and not duet and tape.is_empty():
+	if puzzle() and tape.is_empty():
 		p.charge = 1.
 	if keys.has("echo"):
 		if p.charge >= 1 and history.size() > 20 and tape.is_empty():
@@ -346,19 +404,29 @@ func simulate(direction: int, keys: Dictionary):
 		enemy.advance(self,STEP)
 	if had and guards.is_empty():
 		shots.clear()
-		history = []
-		tape = []
-		ghost = {}
-		p.charge = 1.
+		regent = null
 		sound(660,.7)
-		tell("The choir needs two voices. Stand on the left seal in Dawn.",2.)
-	if guards.is_empty() and not duet and lit(0) and lit(1):
+		if puzzle():
+			clear_echo()
+			tell("The choir needs two voices. Stand on the left seal in Dawn.",2.)
+		else:
+			tell("The bell is free.",1.)
+	if puzzle() and lit(0) and lit(1):
 		duet = true
+		if regent != null:
+			regent.phase = "approach"
+			regent.pos.y = regent.home
+			regent.timer = .85
+			regent.cycle = 2
+			shots.clear()
+			p.charge = 1.
+			tell("Defeat the twins within ten seconds of each other.",3.)
+		else:
+			tell("The choir remembers. Ring the bell above.")
 		for seal in seals:
 			sparks(seal,Color("9bffee"))
 		sound(523,1.1)
 		sound(784,1.)
-		tell("The choir remembers. Ring the bell above.")
 	if tape.size():
 		frames += 1
 		if frames == tape.size():
@@ -376,14 +444,14 @@ func simulate(direction: int, keys: Dictionary):
 	if not feather and (p.pos-Vector2(0,37)).distance_to($Feather.position) < 49:
 		feather = true
 		sound(988,.7)
-		tell("When the water took the street, he whistled all night.",3.)
+		tell(memory_line,3.)
 	if keys.has("ring"):
-		if not guards.is_empty():
-			tell("The bell is locked. Defeat all three guards.")
-		elif not duet:
+		if puzzle():
 			tell("Use Reprise to light both seals together.")
+		elif not guards.is_empty():
+			tell("The bell is locked. Defeat the remaining guards.")
 		elif not at_bell():
-			tell("Climb to the bell on the upper ledge.")
+			tell(route)
 		else:
 			mode = "clear"
 			for pitch in [392,494,587,784]:

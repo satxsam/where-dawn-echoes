@@ -1,12 +1,24 @@
-# The Drowned Choir in Godot
+# Where Dawn Echoes in Godot
 
-This branch keeps the browser game intact for comparison. The native room runs in Godot 4.8 using GDScript and the shared WebP sheets and JSON frame data in **art/**. The Mac launcher opens the game with the installed engine. To work in the editor on Mac or Windows, import **project.godot** from the repository root. Open **godot/choir.tscn** and press F5.
+Import **project.godot** from the repository root in Godot 4.8. **F5** runs the campaign. **F6** runs the open scene as a standalone playtest. The Mac launcher **Play Godot.command** starts the campaign with the installed engine. The browser game uses the same artwork and has its own separate room data.
 
-## Try a change
+## Pick a room
 
-Select **DrownedChoir** in the Scene tree. In the Inspector, try changing **Warning Scale** from 1 to 0.65. Play the room and watch how much time you have to react to the beetle. The windup animation and the warning zone follow the same timer. Reset the property to compare. The other exposed settings control running speed, jump impulse and replay duration.
+| Scene | Encounter | Try in the Inspector |
+|---|---|---|
+| [The Sunken Walk](sunken_walk.tscn) | Bronze Stag | Change the center ledge from Moon to Both. |
+| [A House of Wings](house_of_wings.tscn) | Singer and beetle | Move the Singer's spawn along the roof. |
+| [The Drowned Choir](choir.tscn) | Gilded Sentinel and Echo puzzle | Bring the seals closer together to shorten the replay. |
+| [The Empty Ferry](empty_ferry.tscn) | Mirror Hunter and two Singers | Select the root and lower Warning Scale to 0.65. |
+| [The High Belfry](high_belfry.tscn) | Twin Regents | Move the two side ledges and test the escape routes. |
 
-Select **Platforms → Moon** to adjust its width, position or world. The left edge is its origin. The artwork and one-way landing test both use these settings. The two seals and guard spawn points are markers. Keep the guard names, which select their behavior and atlas entries. The bell, seals and spawn markers have independent positions. Move them along with their supporting platforms when editing the room.
+## Build a variation
+
+1. Duplicate a room in the FileSystem dock, give it a new filename and open the copy. The root holds its title, hints, memory line, running speed, jump impulse, attack warning scale and replay duration.
+2. Select a ledge under **Platforms**. Drag its left edge in the 2D view and set **Width** and **World** in the Inspector. Its artwork and one-way landing test use those same values. Keep **Floor** in place for the ground and floor bell interaction.
+3. Duplicate a marker under **Guards**. Choose **Kind** in the Inspector. The preview changes immediately. Marker names are cosmetic. Put ground enemies at the height of a platform and use a single warden for a Twin Regents encounter.
+4. Move **Guardian**, **Bell** and **Feather** to set the start and goals. Place the base of the bell at platform height. A room with both **DawnSeal** and **DuskSeal** requires a duet. In a warden encounter it occurs halfway through the fight. Otherwise it follows the last guard. Keep the two seal markers together as a pair or remove both.
+5. Save and press **F6**. Completing a standalone room lets you replay it. To add your variation to the campaign, open [campaign.tscn](campaign.tscn), select **Campaign**, and add the new scene to **Rooms** in the Inspector. Array order is play order. Press **F5** to test it.
 
 ## Play
 
@@ -30,16 +42,22 @@ The title shows the connected controller name. Input works on any controller slo
 
 The Singer and Sentinel are vulnerable to your blade in Dusk. After the fight, stand on the left seal in Dawn for a second. Run right and switch to Dusk. Stop on the right seal and use Reprise immediately. Stay there while your recording lights the left seal. You can retry freely. Double jump onto the right moon ledge in Dusk, then double jump left to the upper bell. Ring it from anywhere along that ledge.
 
-## How the port works
+## Campaign
 
-- **choir.gd** runs combat, sound, controls and Reprise. It records one pose per 120 Hz tick. The ghost uses those poses and the recorded blade world, so it can strike across worlds without rerunning movement physics.
-- **guardian.gd** and **guard.gd** hold movement, attacks and animation state. **ledge.gd** draws each platform in the editor and at runtime.
-- **stage.gd** draws the animated cast, HUD, effects and menus. **shift.gdshader** blends the backgrounds outward from the shift location.
-- The shared [Blender workflow](../blender/README.md) regenerates the artwork. After a rebuild let Godot reimport the changed textures.
+Enter or A continues after each bell. Restarting a room restores your hearts and guards. The campaign remembers feathers you already collected during that run, including after a retry. Returning to the title after the finale resets the count. There is no disk save.
 
-From the repository root, run the following commands with Godot on the command path.
+The Mirror Hunter rushes when you switch to Dawn and fires when you switch to Dusk. In the Belfry, hit each Regent in its own world down to nine health. Light the two seals with Reprise while dodging incoming shots. Finish the twins within ten seconds of each other or the fallen Regent returns with five health. The red columns mark quake damage at every height. Dash through them or move clear.
+
+## Shared code and tests
+
+- **campaign.gd** advances through the ordered scenes. **room.gd** runs the shared 120 Hz simulation, input, effects, sound, bell and replay. Ghosts retain their recorded blade world.
+- **guardian.gd** and **guard.gd** control the characters. **ledge.gd**, **spawn.gd** and **landmark.gd** preview the layout in the editor.
+- **stage.gd** draws the animated cast, HUD and menus. **shift.gdshader** reveals the other sky. The [Blender workflow](../blender/README.md) updates the shared WebP sheets and JSON frame data in **art/**.
+
+Run these commands from the repository root with Godot on the command path.
 
     godot --headless --import
     godot --headless --script godot/test.gd
+    godot --headless --script godot/test_campaign.gd
 
-The test uses a scripted sequence of movement and combat inputs to defeat the guards, light both seals, reach the upper ledge and ring the bell. Separate checks exercise reflection, movement, Shelter, seal allegiance and the last replay frame. Run against the default room settings. Custom layouts may need different inputs.
+The Choir test checks movement, combat and the upper bell. The campaign test starts each room independently, checks Hunter counters and the Regents' damage and revival rules, then plays through all five encounters, feathers, seals, bells and transitions. Both tests assume the original room layouts.

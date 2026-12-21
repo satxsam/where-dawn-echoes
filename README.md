@@ -1,10 +1,10 @@
 # Where Dawn Echoes — Dawn & Dusk
 
-## Godot prototype
+## Godot campaign
 
-Open [project.godot](project.godot) in Godot 4.8 and press F5, or double-click **Play Godot.command** on a Mac with Godot installed. Press Enter or A to begin. The native prototype starts in The Drowned Choir, the third room in the browser campaign. It includes the complete encounter, both worlds, Echo abilities, the seal puzzle and the upper bell. The other rooms, illustrated mode, gallery and design studio remain in the browser game.
+Open [project.godot](project.godot) in Godot 4.8 and press **F5**, or double-click **Play Godot.command** on a Mac with Godot installed. Press Enter or A to begin. Ring each bell to advance. Collect all five feathers in one run for the alternate ending.
 
-See the [Godot guide](godot/README.md) to change the room or run the playthrough test.
+To edit a single room, open its scene in the Godot editor and press **F6**. Try moving a ledge or changing an enemy's Kind in the Inspector. The [Godot guide](godot/README.md) links all five rooms and explains campaign order, controls and tests. The browser version also includes illustrated mode, the cast gallery and the in-game design studio.
 
 ## Browser campaign
 

@@ -4,11 +4,16 @@ uniform vec2 origin = vec2(640.0, 375.0);
 uniform float radius = 1600.0;
 uniform bool dusk = false;
 uniform float pan = 0.0;
+uniform float night_hue : hint_range(-3.14,3.14) = 0.0;
 
 void fragment() {
     vec2 uv = (UV * vec2(1280.,720.) + vec2(50. + pan,42.)) / vec2(1380.,780.);
     vec3 sun = texture(TEXTURE, uv).rgb * vec3(.92,.84,.78);
     vec3 moon = texture(night, uv).rgb * vec3(.7,.76,.91);
+    // Rotate Dusk colors around the gray axis for the city rooftops.
+    vec3 axis = vec3(0.57735027);
+    moon = moon*cos(night_hue) + cross(axis, moon)*sin(night_hue)
+        + axis*dot(axis,moon)*(1.0-cos(night_hue));
     float dist = distance(UV * vec2(1280.,720.), origin) - radius;
     float f = smoothstep(-17.,17.,dist);
     vec3 sky = mix(sun,moon,dusk ? 1.-f : f);

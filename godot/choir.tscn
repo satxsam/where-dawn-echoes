@@ -1,19 +1,26 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://godot/choir.gd" id="1"]
+[ext_resource type="Script" path="res://godot/room.gd" id="1"]
 [ext_resource type="Texture2D" path="res://art/daychoir.webp" id="2"]
 [ext_resource type="Texture2D" path="res://art/choir.webp" id="3"]
 [ext_resource type="Shader" path="res://godot/shift.gdshader" id="4"]
 [ext_resource type="Script" path="res://godot/ledge.gd" id="5"]
 [ext_resource type="Texture2D" path="res://art/props.webp" id="6"]
 [ext_resource type="Script" path="res://godot/stage.gd" id="7"]
+[ext_resource type="Script" path="res://godot/spawn.gd" id="8"]
+[ext_resource type="Script" path="res://godot/landmark.gd" id="9"]
 
 [sub_resource type="ShaderMaterial" id="Sky"]
+resource_local_to_scene = true
 shader = ExtResource("4")
 shader_parameter/night = ExtResource("3")
 
 [node name="DrownedChoir" type="Node2D"]
 script = ExtResource("1")
+room_title = "The Drowned Choir"
+memory_line = "When the water took the street, he whistled all night."
+intro = "Shift to Dusk to hit the Singer and the armored Sentinel."
+route = "Double jump from the right moon ledge in Dusk to reach the bell."
 
 [node name="Sky" type="TextureRect" parent="."]
 material = SubResource("Sky")
@@ -22,6 +29,7 @@ offset_bottom = 720.0
 texture = ExtResource("2")
 expand_mode = 1
 mouse_filter = 2
+metadata/_edit_lock_ = true
 
 [node name="Platforms" type="Node2D" parent="."]
 
@@ -40,6 +48,7 @@ world = 1
 position = Vector2(535,270)
 script = ExtResource("5")
 width = 215
+world = 0
 
 [node name="Moon" type="Node2D" parent="Platforms"]
 position = Vector2(860,415)
@@ -57,26 +66,36 @@ region_rect = Rect2(561,345,464,648)
 
 [node name="Guardian" type="Marker2D" parent="."]
 position = Vector2(105,605)
+script = ExtResource("9")
 
 [node name="DawnSeal" type="Marker2D" parent="."]
 position = Vector2(455,605)
+script = ExtResource("9")
 
 [node name="DuskSeal" type="Marker2D" parent="."]
 position = Vector2(825,605)
+script = ExtResource("9")
 
 [node name="Feather" type="Marker2D" parent="."]
 position = Vector2(1040,380)
+script = ExtResource("9")
 
 [node name="Guards" type="Node2D" parent="."]
 
 [node name="Beetle" type="Marker2D" parent="Guards"]
 position = Vector2(520,605)
+script = ExtResource("8")
+kind = "beetle"
 
-[node name="Bat" type="Marker2D" parent="Guards"]
+[node name="Singer" type="Marker2D" parent="Guards"]
 position = Vector2(800,265)
+script = ExtResource("8")
+kind = "bat"
 
-[node name="Bellguard" type="Marker2D" parent="Guards"]
+[node name="Sentinel" type="Marker2D" parent="Guards"]
 position = Vector2(1050,605)
+script = ExtResource("8")
+kind = "bellguard"
 
 [node name="Stage" type="Node2D" parent="."]
 script = ExtResource("7")
