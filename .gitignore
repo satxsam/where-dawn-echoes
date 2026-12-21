@@ -1,0 +1,4 @@
+blender/*.blend[0-9]*
+blender/renders/
+blender/blendcache_*/
+blender/__pycache__/

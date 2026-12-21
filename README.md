@@ -1,5 +1,7 @@
 # Where Dawn Echoes — Dawn & Dusk
 
+**Animation lab** · [Motion guide](blender/README.md) · [OwlGuardian.blend](blender/OwlGuardian.blend)
+
 *Working title for an AI-assisted game design demo.*
 
 An owl, five roofs, and a ferry that has stopped answering. A short offline action platformer about playing alongside your own recent past.

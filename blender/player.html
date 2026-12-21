@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Owl Guardian · Where Dawn Echoes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#06121d;color:#e9f0eb;font:15px system-ui;min-height:100vh;display:grid;place-items:center}
+main{width:min(1100px,94vw);padding:18px 0}header,footer,nav,.row{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+header{padding:4px 0 18px}header b,h2{font-size:12px;letter-spacing:3px;font-weight:500;color:#efce8d}h1{font:33px Georgia,serif;margin:5px 0 0}header span,footer{color:#94b3c3;font-size:13px}
+section{position:relative;background:radial-gradient(ellipse at 55% 53%,#37616c,#183949 43%,#0b1e2c 85%);border:1px solid #304954;overflow:hidden}
+canvas{display:block;width:100%;height:min(60vh,615px);object-fit:contain}
+aside{position:absolute;top:4%;left:3%;pointer-events:none}h2{margin:0 0 8px}strong{font:27px Georgia}output{position:absolute;right:3%;top:5%;font:13px monospace;color:#b4cdd6}
+button,select{border:1px solid #36505e;background:#0b2130;color:#dfeae6;padding:10px 15px;font:inherit;cursor:pointer;border-radius:3px}
+button:hover,select:hover{background:#1e4151}button.on,#pause{color:#132432;background:#edcf92;border-color:#edcf92}
+nav{margin:16px 0}nav button{flex:auto}input{accent-color:#ebcd8f;flex:1;min-width:60px;cursor:pointer}footer{margin-top:20px}#pause{min-width:82px}
+@media(max-width:720px){aside,output{display:none}button,select{padding:7px;font-size:13px}canvas{height:48vh}footer{font-size:11px}}
+</style>
+<main><header><div><b>WHERE DAWN ECHOES</b><h1>Owl Guardian</h1></div><span>Animation lab &nbsp; / &nbsp; Blender 5.3 &nbsp; / &nbsp; 24 fps</span></header>
+<section><canvas width="900" height="604"></canvas><aside><h2 id="index"></h2><strong></strong></aside><output></output></section>
+<nav></nav><div class="row"><button id="pause">Pause</button><button id="back" aria-label="Previous frame">‹</button><input type="range" min="0" value="0" aria-label="Frame"><button id="next" aria-label="Next frame">›</button><select aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select></div>
+<footer><span id="hint"></span><span>Space · Play / pause &nbsp; &nbsp; ← → · Step frame</span></footer></main>
+<script>
+const data=FRAMEDATA;
+const clips=[['Breathe',1,48,'Watch the eyes, chest and the overlapping motion of the scarf.'],['Sprint',50,65,'One full stride. The run plays in place for a moving game character.'],['Vault',67,102,'Compression, takeoff, hang time and a cushioned landing.'],['Lunge',104,135,'Compare the windup at 113 with full extension at 117.'],['Turnaround',137,208,'A full turn under fixed studio lights.']];
+const $=s=>document.querySelector(s),ctx=$('canvas').getContext('2d'),frames=data.map(d=>{let im=new Image;im.src='data:image/webp;base64,'+d;return im});
+let reel=[],frame=0,start=0,running=true,rate=1;
+const full=[0,1,1,1,2,3,4],names=['Showreel',...clips.map(a=>a[0])];
+function select(k){
+ reel=[];for(let i of k?[k-1]:full)for(let f=clips[i][1];f<=clips[i][2];f++)reel.push([i,f]);
+ frame=0;start=0;running=true;$('input').max=reel.length-1;$('#pause').textContent='Pause';
+ document.querySelectorAll('nav button').forEach((b,i)=>b.className=i===k?'on':'');draw()
+}
+function draw(){
+ const [i,f]=reel[frame],im=frames[f-1];ctx.clearRect(0,0,900,604);
+ ctx.save();ctx.translate(450,526);ctx.scale(1,.085);let g=ctx.createRadialGradient(0,0,5,0,0,242);g.addColorStop(0,'#03101db8');g.addColorStop(1,'#07152500');ctx.fillStyle=g;ctx.fillRect(-250,-250,500,500);ctx.restore();
+ if(im.naturalWidth)ctx.drawImage(im,147,-6,696,599);
+ $('input').value=frame;$('#index').textContent='0'+(i+1)+'  /  05';$('strong').textContent=clips[i][0];$('#hint').textContent=clips[i][3];$('output').textContent='FRAME  '+String(f).padStart(3,'0')
+}
+function play(v){running=v;start=0;$('#pause').textContent=v?'Pause':'Play'}
+function step(d){play(false);frame=(frame+d+reel.length)%reel.length;draw()}
+names.forEach((n,i)=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>select(i);$('nav').append(b)});
+$('#pause').onclick=()=>play(!running);$('canvas').onclick=$('#pause').onclick;$('#back').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+$('input').oninput=e=>{play(false);frame=+e.target.value;draw()};$('select').onchange=e=>rate=+e.target.value;
+document.onkeydown=e=>{if(e.target.tagName==='SELECT')return;if(['Space','ArrowRight','ArrowLeft'].includes(e.code)){e.preventDefault();if(e.code==='Space')play(!running);else step(e.code==='ArrowRight'?1:-1)}};
+function tick(t){if(running){if(!start)start=t;let n=Math.floor((t-start)*24*rate/1000);if(n>0){start+=n*1000/(24*rate);frame=(frame+n)%reel.length;draw()}}requestAnimationFrame(tick)}
+select(0);Promise.all(frames.map(im=>im.decode())).then(()=>{draw();requestAnimationFrame(tick)})
+</script></html>
