@@ -1,0 +1,216 @@
+// All positions are world pixels. Actor origins are at the feet. Y increases downward.
+const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'), c=canvas.getContext('2d');
+const source='<!doctype html>'+document.documentElement.outerHTML;
+const clone=v=>JSON.parse(JSON.stringify(v)), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const defaults={
+ rules:{jump:735,speed:335,dash:190,echo:3,wind:1,damage:1},
+ // Platforms [left,top,width], spawns [kind,x,footY], bell and memory [x,footY].
+ rooms:[
+ {name:'The Sunken Walk',line:'We tied bells to the roofs so the boats could find us.',
+ ledges:[[265,455,235],[585,350,240],[960,445,285]],mobs:[['beetle',710,605]],bell:[1120,445],memory:[705,315]},
+ {name:'A House of Wings',line:'My brother learned to whistle our address.',
+ ledges:[[40,440,240],[415,330,230],[755,465,230],[1015,290,235]],mobs:[['bat',630,275],['beetle',885,605]],bell:[1130,290],memory:[155,395]},
+ {name:'The Drowned Choir',line:'When the water took the street, he whistled all night.',
+ ledges:[[185,425,250],[535,270,215],[860,415,285]],mobs:[['beetle',520,605],['bat',800,265],['bellguard',1050,605]],bell:[640,270],memory:[1040,380]},
+ {name:'The Empty Ferry',line:'The ferryman heard him. So did the keeper of the tower.',
+ ledges:[[80,355,215],[395,490,205],[705,340,215],[1000,480,230]],mobs:[['bat',370,250],['bat',970,285],['bellguard',810,605],['beetle',560,605]],bell:[1115,480],memory:[185,315]},
+ {name:'The Last Bell',line:'I still whistle it sometimes. Just to see who answers.',
+ ledges:[[120,415,245],[920,415,245]],mobs:[['warden',965,605]],bell:[640,605],memory:[640,245]}
+ ]};
+let design=JSON.parse($('build').textContent)||clone(defaults);
+const floor=[0,605,1280], step=1/120, gold='#f8d594', mint='#94fff0', red='#ff6972';
+let mode='title',level=0,p,enemies,shots,fx,historyPath,ghost,ghostAt,clock=0,time=0,shake=0,stop=0,notice='',noticeT=0,damageFlash=0;
+let collected=[],stats,previous=null,selected=0,helpBack='title',winT=0,studioBack,debug=false;
+const room=()=>design.rooms[level], rules=()=>design.rules;
+const keys=new Set(), taps=new Set(), held=(...a)=>a.some(k=>keys.has(k)), hit=(...a)=>a.some(k=>taps.has(k));
+let ac,bus,muted=false,nextNote=0,beat=0;
+function unlock(){
+ if(!ac && window.AudioContext){ac=new AudioContext();bus=ac.createGain();bus.gain.value=muted?0:.46;bus.connect(ac.destination)}
+ if(ac?.state==='suspended')ac.resume();
+}
+function tone(freq,duration,vol=.12,type='sine',end=freq,delay=0){
+ if(!ac||muted)return;
+ const osc=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;
+ osc.type=type;osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(end,t+duration);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);
+ g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ osc.connect(g);g.connect(bus);osc.start(t);osc.stop(t+duration+.02);
+}
+const motif=[293.66,349.23,440,392,587.33];
+function chime(f,delay=0){
+ [1,2.01,2.72,4.19].forEach((r,i)=>tone(f*r,3-i*.46,.19/(1+i),'sine',f*r*.997,delay));
+}
+function score(){
+ if(!ac||ac.currentTime<nextNote||mode!=='play')return;
+ const bass=[73.42,58.27,87.31,65.4][Math.floor(beat/8)%4];
+ if(beat%8===0){tone(bass,4,.13);tone(bass*1.5,3.8,.065)}
+ if(beat%2===0)tone(motif[[0,2,1,3,2,1,0,4][beat/2%8]],1.9,.046);
+ if(level===4){tone(130,.28,.13,'triangle',39);tone(bass*2,.33,.05)}
+ beat++;nextNote=ac.currentTime+(level===4?.29:.48);
+}
+function say(s,t=2){notice=s;noticeT=t}
+function burst(x,y,color,n=15,v=200){
+ for(let i=0;i<n;i++){
+  const a=Math.random()*6.28,r=Math.random()*v,d=.2+Math.random()*.43;
+  fx.push({x,y,vx:Math.cos(a)*r,vy:Math.sin(a)*r-35,color,d,life:d});
+ }
+}
+function enemy([kind,x,y]){
+ const hp={beetle:3,bat:2,bellguard:5,warden:26}[kind];
+ return {kind,x,y,hp,max:hp,home:y,dir:-1,timer:1.4,age:0,phase:'approach',cycle:0,flash:0,marked:0,echoHit:0,
+ h:{beetle:47,bat:56,bellguard:92,warden:166}[kind],w:{beetle:33,bat:30,bellguard:36,warden:57}[kind]};
+}
+function start(i,fresh=false){
+ if(fresh)collected=[];
+ level=i;mode='play';selected=0;clock=shake=stop=damageFlash=noticeT=winT=0;
+ stats={room:room().name,seconds:0,hits:0,parries:0,echoes:0,echoDamage:0};
+ p={x:105,y:605,dir:1,vy:0,on:true,air:1,coyote:.09,buffer:0,health:6,inv:0,dash:0,cool:0,swing:0,reload:0,id:0,charge:1,run:0};
+ enemies=room().mobs.map(enemy);shots=[];fx=[];historyPath=[];ghost=null;beat=0;
+ chime(motif[i]/2);
+}
+function hurt(x){
+ if(p.inv>0||p.dash>0)return;
+ p.health--;stats.hits++;p.inv=1.15;damageFlash=.32;shake=9;
+ p.x=clamp(p.x+(p.x<x?-42:42),24,1256);
+ burst(p.x,p.y-32,red);tone(180,.32,.24,'triangle',38);
+ if(!p.health){mode='dead';selected=0;previous=clone(stats)}
+}
+function wound(e,n,echo=false){
+ if(e.hp<=0)return;
+ e.hp-=n;e.flash=.13;shake=Math.max(shake,4);stop=.046;
+ if(echo)stats.echoDamage+=n;
+ else p.charge=Math.min(1,p.charge+.19);
+ burst(e.x,e.y-e.h*.5,echo?mint:gold,12);tone(440,.13,.13,'triangle',88);
+ if(e.hp<=0){burst(e.x,e.y-e.h*.5,gold,36,350);chime(220);shake=8}
+}
+function strike(a,echo){
+ if(a.swing<.075)return;
+ const tag=echo?'echoHit':'marked';
+ for(const e of enemies){
+  let d=(e.x-a.x)*a.dir;
+  if(e[tag]!==a.id&&d>=-e.w-12&&d<e.w+114&&e.y>=a.y-89&&e.y-e.h<=a.y+6){
+   e[tag]=a.id;wound(e,rules().damage,echo);
+  }
+ }
+ for(const b of shots){
+  if(!b.friendly&&Math.abs(b.x-a.x-50*a.dir)<80&&Math.abs(b.y-a.y+43)<55){
+   const target=enemies.filter(e=>e.hp>0).sort((u,v)=>Math.abs(u.x-b.x)-Math.abs(v.x-b.x))[0];
+   if(!target)continue;
+   const angle=Math.atan2(target.y-target.h/2-b.y,target.x-b.x);
+   b.friendly=true;b.vx=720*Math.cos(angle);b.vy=720*Math.sin(angle);
+   stats.parries++;burst(b.x,b.y,mint);chime(880);say('Return to sender',.75);
+  }
+ }
+}
+function fire(e,offset=0){
+ const x=e.x,y=e.y-e.h*.57,a=Math.atan2(p.y-35-y,p.x-x)+offset,s=e.kind==='bat'?235:315;
+ shots.push({x,y,vx:s*Math.cos(a),vy:s*Math.sin(a)});
+}
+function tickEnemy(e,dt){
+ const boss=e.kind==='warden',bat=e.kind==='bat',small=e.kind==='beetle';
+ const rage=boss&&e.hp<=e.max/2, dx=p.x-e.x,dist=Math.abs(dx);
+ e.age+=dt;e.timer-=dt;e.flash-=dt;
+ if(e.phase==='approach'){
+  e.dir=Math.sign(dx)||1;
+  if(bat){
+   e.x+=clamp(dx,-95,95)*dt;
+   e.y+=(clamp(p.y-93,155,e.home+130)+24*Math.sin(e.age*3)-e.y)*dt*1.6;
+  }else{
+   const surface=[floor,...room().ledges].find(([x,y,w])=>Math.abs(y-e.y)<1&&e.x>=x&&e.x<=x+w)||floor;
+   if(dist>(small?56:100))e.x=clamp(e.x+e.dir*dt*(small?103:rage?165:90),surface[0]+25,surface[0]+surface[2]-25);
+  }
+  if(e.timer<=0){
+   e.move=bat?'shot':small?'rush':boss&&e.cycle%3===2?'quake':dist>325?'shot':e.cycle%2?'rush':'slam';
+   e.cycle++;e.phase='warn';e.timer=e.total=(rage?.56:small?.62:.9)*rules().wind;
+   e.target=p.x;
+   if(boss)tone(85,e.timer,.18,'triangle',170);
+  }
+ }else if(e.phase==='warn'&&e.timer<=0){
+  e.phase='attack';e.timer=e.move==='rush'?.38:.19;
+  if(e.move==='shot'){fire(e);if(rage){fire(e,.28);fire(e,-.28)}}
+  if(e.move==='quake'||e.move==='slam'){shake=12;tone(106,.52,.32,'triangle',29);burst(e.move==='quake'?e.target:e.x,e.y,red,45,480)}
+ }else if(e.phase==='attack'){
+  if(e.move==='rush'){
+   let surface=[floor,...room().ledges].find(([x,y,w])=>e.y===y&&e.x>=x&&e.x<=x+w)||floor;
+   e.x=clamp(e.x+e.dir*dt*(small?635:915),surface[0]+23,surface[0]+surface[2]-23);
+   if(Math.abs(e.x-p.x)<e.w+16&&p.y>e.y-e.h&&p.y-64<e.y)hurt(e.x);
+  }
+  if(e.move==='slam'&&dist<(boss?192:132)&&p.y>=e.y-85&&p.y<=e.y+60)hurt(e.x);
+  if(e.move==='quake'&&[-300,0,300].some(o=>Math.abs(p.x-e.target-o)<66))hurt(e.x);
+  if(e.timer<=0){e.phase='recover';e.timer=rage?.38:.72}
+ }else if(e.phase==='recover'&&e.timer<=0){e.phase='approach';e.timer=rage?.45:small?1.3:1}
+}
+function snapshot(){
+ const {x,y,dir,swing,id,run,on,dash}=p;return {x,y,dir,swing,id,run,on,dash};
+}
+function cast(replay){
+ mode='play';p.charge=0;stats.echoes++;chime(587);burst(p.x,p.y-42,mint,28);
+ if(replay){ghost=historyPath.slice();ghostAt=0;for(const e of enemies)e.echoHit=0}
+ else {p.health=Math.min(6,p.health+2);p.inv=1.6;shots=shots.filter(b=>b.friendly);say('Shelter  ·  Two hearts restored')}
+}
+function tick(dt){
+ if(mode==='clear'){winT+=dt;return}
+ if(mode!=='play')return;
+ if(stop>0){stop-=dt;return}
+ stats.seconds=clock+=dt;noticeT-=dt;damageFlash-=dt;shake=Math.max(0,shake-43*dt);
+ if(hit('KeyQ')){
+  if(p.charge>=1&&historyPath.length>20&&!ghost){mode='echo';selected=0;chime(392);return}
+  say('Land strikes to charge your echo',1.2);
+ }
+ for(const k of ['inv','dash','cool','swing','reload','buffer','coyote'])p[k]-=dt;
+ const dir=Number(held('ArrowRight','KeyD'))-Number(held('ArrowLeft','KeyA'));
+ if(dir&&p.dash<=0)p.dir=dir;
+ if(hit('Space','ArrowUp','KeyW'))p.buffer=.13;
+ if(p.buffer>0&&(p.coyote>0||p.air>0)){
+  if(p.coyote<=0)p.air--;
+  p.vy=-rules().jump;p.buffer=p.coyote=0;p.on=false;p.dash=0;burst(p.x,p.y,mint,9,105);tone(260,.18,.075,'sine',550);
+ }
+ if(hit('ShiftLeft','ShiftRight','KeyK')&&p.cool<=0){
+  p.dash=.15;p.cool=.65;p.inv=Math.max(.22,p.inv);p.vy=0;tone(450,.19,.08,'triangle',55);
+ }
+ if(held('KeyJ','KeyX')&&p.reload<=0){
+  p.reload=.325;p.swing=.22;p.id++;tone(710,.115,.068,'triangle',82);
+ }
+ if(p.dash>0){p.x+=p.dir*rules().dash*dt/.15;burst(p.x,p.y-29,mint,2,90)}
+ else{
+  p.x+=dir*rules().speed*dt;p.run=dir?p.run+dt:0;
+  const old=p.y;
+  p.vy+=dt*1820;p.y+=p.vy*dt;p.on=false;
+  for(const [x,y,w] of [...room().ledges,floor]){
+   if(old<=y&&p.y>=y&&p.x>=x-10&&p.x<=x+w+10){
+    if(p.vy>380)burst(p.x,y,gold,7,78);
+    p.on=true;p.y=y;p.vy=0;p.air=1;p.coyote=.09;
+   }
+  }
+ }
+ p.x=clamp(p.x,24,1256);
+ historyPath.push(snapshot());if(historyPath.length>rules().echo/step)historyPath.shift();
+ p.charge=Math.min(1,p.charge+dt*.052);
+ strike(p,false);
+ if(ghost){strike(ghost[ghostAt++],true);if(ghostAt>=ghost.length)ghost=null}
+ const had=enemies.length;
+ for(const b of shots){
+  b.x+=dt*b.vx;b.y+=dt*b.vy;
+  if(b.friendly){
+   for(const e of enemies)if(e.hp>0&&Math.abs(e.x-b.x)<e.w+10&&Math.abs(e.y-e.h/2-b.y)<e.h/2+10){wound(e,3);b.dead=true;break}
+  }else if(Math.abs(b.x-p.x)<26&&Math.abs(b.y-p.y+34)<40){hurt(b.x);b.dead=true}
+ }
+ shots=shots.filter(b=>!b.dead&&b.x>-20&&b.x<1300&&b.y>0&&b.y<655);
+ enemies=enemies.filter(e=>e.hp>0);
+ for(const e of enemies)tickEnemy(e,dt);
+ if(had&&!enemies.length){shots=[];say('The bell is free. Approach it and press E.',3);chime(660)}
+ for(const f of fx){f.x+=dt*f.vx;f.y+=dt*f.vy;f.vy+=dt*360;f.life-=dt}
+ fx=fx.filter(f=>f.life>0);
+ if(mode!=='play')return;
+ if(!collected[level]&&near(room().memory,44)){
+  collected[level]=true;chime(motif[level]*2);burst(p.x,p.y-42,gold,26);say(room().line,4);
+ }
+ if(hit('KeyE')&&near(room().bell,82)){
+  if(enemies.length)say('Silence the guards first.');
+  else{
+   previous=clone(stats);mode='clear';winT=0;selected=0;chime(motif[level]);
+   if(level===4)motif.forEach((f,i)=>chime(f*(collected.filter(Boolean).length===5?2:1),.75+i*.42));
+  }
+ }
+}
+function near([x,y],r){return Math.abs(p.x-x)<r&&Math.abs(p.y-37-y)<r+37}
