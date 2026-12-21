@@ -74,10 +74,10 @@ function title(){
  c.drawImage(images.cover,0,0,W,H);
  veil(0,0,750,0,'#01081188','transparent');dust();
  const x=327;
- label('T H E',x,163,27,gold,'center',5);
+ label('WHERE',x,163,26,gold,'center',6);
  line(168,163,255,163,gold);line(396,163,483,163,gold);
  diamond(168,163,6,gold);diamond(483,163,6,gold);
- label('LAST BELL',x,242,94,white,'center',1.5);
+ label('DAWN ECHOES',x,239,69,white,'center',1.5);
  ornament(x,316,185);
  menu([['Begin journey',()=>start(0,true)],['How to play',help],['Design studio',studio]],x,409,61);
  label(gamepad?'D-PAD   SELECT      /      A   CONFIRM':'↑ ↓   SELECT      /      ENTER   CONFIRM',x,655,14,'#c2c3b6','center',2,true);controls()
