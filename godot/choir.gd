@@ -1,0 +1,387 @@
+extends Node2D
+
+const Guardian = preload("res://godot/guardian.gd")
+const Guard = preload("res://godot/guard.gd")
+const STEP := 1.0/120
+@export_range(215.,480.) var run_speed := 335.
+@export_range(560.,925.) var jump_impulse := 735.
+@export_range(.5,2.,.05) var warning_scale := 1.
+@export_range(1.,6.,.25) var echo_seconds := 3.
+@onready var platforms := $Platforms.get_children()
+@onready var seals := [$DawnSeal.position,$DuskSeal.position]
+var p
+var mode := "title"
+var guards := []
+var shots := []
+var history := []
+var tape := []
+var ghost := {}
+var frames := 0
+var elapsed := 0.
+var freeze := 0.
+var message := ""
+var until := 0.
+var duet := false
+var feather := false
+var origin := Vector2.ZERO
+var particles := []
+var studio := false
+var pad := false
+var muted := false
+var sounds := {}
+var selection := 0
+var parries := 0
+var consumed := {}
+var queued := {}
+
+func _ready():
+	bind("left",[KEY_A,KEY_LEFT],JOY_BUTTON_DPAD_LEFT,-1)
+	bind("right",[KEY_D,KEY_RIGHT],JOY_BUTTON_DPAD_RIGHT,1)
+	bind("jump",[KEY_SPACE,KEY_W,KEY_UP],JOY_BUTTON_A)
+	bind("dash",[KEY_K,KEY_SHIFT],JOY_BUTTON_B)
+	bind("strike",[KEY_J,KEY_X],JOY_BUTTON_X)
+	bind("shift",[KEY_L],JOY_BUTTON_LEFT_SHOULDER)
+	bind("echo",[KEY_Q],JOY_BUTTON_RIGHT_SHOULDER)
+	bind("ring",[KEY_E],JOY_BUTTON_Y)
+	bind("pause",[KEY_ESCAPE],JOY_BUTTON_START)
+	bind("style",[KEY_V],JOY_BUTTON_RIGHT_STICK)
+	restart()
+	mode = "title"
+
+func bind(action: String, codes: Array, button: int, axis := 0):
+	if InputMap.has_action(action):
+		return
+	InputMap.add_action(action,.4)
+	for code in codes:
+		var key := InputEventKey.new()
+		key.keycode = code
+		InputMap.action_add_event(action,key)
+	var joy := InputEventJoypadButton.new()
+	joy.button_index = button
+	InputMap.action_add_event(action,joy)
+	if axis:
+		var stick := InputEventJoypadMotion.new()
+		stick.axis = JOY_AXIS_LEFT_X
+		stick.axis_value = axis
+		InputMap.action_add_event(action,stick)
+
+func restart():
+	queued.clear()
+	p = Guardian.new($Guardian.position)
+	mode = "play"
+	guards.clear()
+	for marker in $Guards.get_children():
+		guards.append(Guard.new(marker))
+	shots.clear()
+	tape = []
+	history = []
+	ghost = {}
+	particles.clear()
+	freeze = 0
+	elapsed = 0
+	duet = false
+	feather = false
+	parries = 0
+	for ledge in platforms:
+		ledge.dusk = false
+	tell("Shift to Dusk to hit the Singer and the armored Sentinel.",4.)
+
+func _input(event):
+	# Actions used to close a menu must be released before gameplay sees them.
+	for action in ["jump","dash","strike"]:
+		if event.is_action_released(action):
+			consumed.erase(action)
+		if mode != "play" and event.is_action_pressed(action):
+			consumed[action] = true
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > .5):
+		pad = true
+	if event is InputEventKey and event.pressed and not event.echo:
+		pad = false
+		match event.keycode:
+			KEY_R: restart()
+			KEY_M: toggle_sound()
+			KEY_F: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+			KEY_ENTER: confirm()
+			KEY_DOWN, KEY_UP:
+				if mode == "echo":
+					selection = 1-selection
+					return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if mode == "echo":
+			selection = int(get_global_mouse_position().x > 640)
+		confirm()
+	if event.is_action_pressed("style"):
+		studio = not studio
+	if event.is_action_pressed("pause"):
+		if mode == "play":
+			mode = "pause"
+		elif mode in ["pause","echo"]:
+			mode = "play"
+		else:
+			restart()
+	elif mode == "echo":
+		if event.is_action_pressed("strike"):
+			cast(true)
+		elif event.is_action_pressed("dash"):
+			cast(false)
+		elif event.is_action_pressed("left"):
+			selection = 0
+		elif event.is_action_pressed("right"):
+			selection = 1
+		elif event.is_action_pressed("jump"):
+			confirm()
+	elif mode != "play" and event.is_action_pressed("jump"):
+		confirm()
+
+func confirm():
+	match mode:
+		"title","clear","dead": restart()
+		"pause": mode = "play"
+		"echo": cast(selection == 0)
+
+func _notification(what):
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and mode == "play":
+		mode = "pause"
+
+func _physics_process(dt):
+	if mode == "dead":
+		p.death += dt
+	if mode != "play":
+		return
+	for action in ["jump","shift","dash","echo","ring"]:
+		if Input.is_action_just_pressed(action) and not consumed.has(action):
+			queued[action] = true
+	if Input.is_action_pressed("strike") and not consumed.has("strike"):
+		queued.strike = true
+	var direction := int(Input.is_action_pressed("right"))-int(Input.is_action_pressed("left"))
+	var stopped := freeze > 0
+	simulate(direction,queued)
+	if not stopped:
+		queued.clear()
+
+func _process(_dt):
+	var shader = $Sky.material
+	shader.set_shader_parameter("dusk",p.dark)
+	shader.set_shader_parameter("origin",origin)
+	shader.set_shader_parameter("radius",65+1470*clampf((.50-p.shift)/.36,0,1))
+	shader.set_shader_parameter("pan",(p.pos.x-640)*.055)
+	$Stage.queue_redraw()
+
+func change_world():
+	if message.begins_with("Shift to Dusk"):
+		until = 0
+	origin = p.pos-Vector2(0,40)
+	for ledge in platforms:
+		ledge.dusk = p.dark
+	sparks(origin,Color("bdacff") if p.dark else Color("ffdf9a"))
+	sound(196 if p.dark else 523,.54)
+
+func tell(note: String, seconds := 2.):
+	message = note
+	until = elapsed + seconds
+
+func hurt(x: float):
+	if p.inv > 0 or p.dash > 0 or mode != "play":
+		return
+	p.health -= 1
+	p.inv = 1.15
+	p.flinch = .23
+	p.pos.x = clampf(p.pos.x+(-42 if p.pos.x < x else 42),24,1256)
+	sparks(p.pos-Vector2(0,38),Color("ff5854"))
+	sound(110,.28)
+	if p.health <= 0:
+		mode = "dead"
+
+func strike(a: Dictionary, echo: bool):
+	if not a.active:
+		return
+	for enemy in guards:
+		var d: float = (enemy.pos.x-a.pos.x)*a.face
+		if enemy.marked[int(echo)] == a.serial or d < -enemy.w-12 or d >= enemy.w+(151 if a.blade else 114):
+			continue
+		if enemy.pos.y >= a.pos.y-89 and enemy.pos.y-enemy.h <= a.pos.y+6:
+			enemy.marked[int(echo)] = a.serial
+			var before = enemy.hp
+			enemy.wound(self,2 if a.blade else 1,a.blade)
+			if not echo and enemy.hp < before:
+				p.charge = minf(1.,p.charge+.19)
+	for shot in shots:
+		if shot.friendly or absf(shot.pos.x-a.pos.x-50*a.face) >= 80 or absf(shot.pos.y-a.pos.y+43) >= 55:
+			continue
+		var target = null
+		for enemy in guards:
+			if enemy.hp > 0 and (not target or absf(enemy.pos.x-shot.pos.x) < absf(target.pos.x-shot.pos.x)):
+				target = enemy
+		if target:
+			shot.friendly = true
+			shot.dark = a.dark
+			shot.vel = shot.pos.direction_to(target.pos-Vector2(0,target.h*.5))*720
+			parries += 1
+			sound(880,.24)
+			sparks(shot.pos,Color("9ffff2"))
+
+func advance_shots():
+	for shot in shots.duplicate():
+		shot.pos += shot.vel * STEP
+		if shot.friendly:
+			for enemy in guards:
+				if enemy.hp > 0 and absf(enemy.pos.x-shot.pos.x) < enemy.w+10 and absf(enemy.pos.y-enemy.h*.5-shot.pos.y) < enemy.h*.5+10:
+					enemy.wound(self,3,shot.dark,true)
+					shots.erase(shot)
+					break
+		elif absf(shot.pos.x-p.pos.x) < 26 and absf(shot.pos.y-p.pos.y+34) < 40:
+			hurt(shot.pos.x)
+			shots.erase(shot)
+		if not Rect2(-20,-20,1320,675).has_point(shot.pos):
+			shots.erase(shot)
+
+func cast(replay: bool):
+	queued.clear()
+	mode = "play"
+	p.charge = 0.
+	sound(587,.54)
+	if replay:
+		tape = history.duplicate()
+		frames = 0
+		for enemy in guards:
+			enemy.marked[1] = -1
+	elif p.dark:
+		for enemy in guards:
+			if absf(enemy.pos.x-p.pos.x) < 360:
+				enemy.wound(self,5,true)
+		shots.clear()
+		p.inv = .65
+		tell("Nightfall   /   Nearby guards struck")
+	else:
+		p.health = mini(p.health+2,6)
+		p.inv = 1.6
+		shots = shots.filter(func(s): return s.friendly)
+		tell("Shelter   /   Two hearts restored")
+
+func on_seal(a, index: int) -> bool:
+	return a.dark == (index == 1) and absf(a.pos.x-seals[index].x) < 65 and absf(a.pos.y-seals[index].y) <= 7
+
+func lit(index: int) -> bool:
+	return on_seal(p,index) or (not ghost.is_empty() and on_seal(ghost,index))
+
+func at_bell() -> bool:
+	var bell := $Bell.position as Vector2
+	if absf(p.pos.x-bell.x)<82 and absf(p.pos.y-37-bell.y)<119:
+		return true
+	for ledge in platforms:
+		if ledge.position.y == bell.y and p.pos.y == bell.y and ledge.above(p.pos.x) and ledge.above(bell.x):
+			return true
+	return false
+
+func simulate(direction: int, keys: Dictionary):
+	if mode != "play":
+		return
+	if freeze > 0:
+		freeze -= STEP
+		return
+	elapsed += STEP
+	if guards.is_empty() and not duet and tape.is_empty():
+		p.charge = 1.
+	if keys.has("echo"):
+		if p.charge >= 1 and history.size() > 20 and tape.is_empty():
+			mode = "echo"
+			selection = 0
+			return
+		tell("Wait for Reprise to finish." if tape.size() else "Keep fighting to charge your echo.")
+	p.move(self,STEP,direction,keys)
+	strike(p.snapshot(elapsed,jump_impulse),false)
+	ghost = {} if tape.is_empty() else tape[frames]
+	if not ghost.is_empty():
+		strike(ghost,true)
+	advance_shots()
+	var had := not guards.is_empty()
+	guards = guards.filter(func(e): return e.hp > 0)
+	for enemy in guards:
+		enemy.advance(self,STEP)
+	if had and guards.is_empty():
+		shots.clear()
+		history = []
+		tape = []
+		ghost = {}
+		p.charge = 1.
+		sound(660,.7)
+		tell("The choir needs two voices. Stand on the left seal in Dawn.",2.)
+	if guards.is_empty() and not duet and lit(0) and lit(1):
+		duet = true
+		for seal in seals:
+			sparks(seal,Color("9bffee"))
+		sound(523,1.1)
+		sound(784,1.)
+		tell("The choir remembers. Ring the bell above.")
+	if tape.size():
+		frames += 1
+		if frames == tape.size():
+			tape = []
+	history.append(p.snapshot(elapsed,jump_impulse))
+	if history.size() > roundi(echo_seconds/STEP):
+		history.pop_front()
+	for part in particles:
+		part.pos += part.vel*STEP
+		part.vel.y += 360*STEP
+		part.life -= STEP
+	particles = particles.filter(func(a): return a.life > 0)
+	if mode != "play":
+		return
+	if not feather and (p.pos-Vector2(0,37)).distance_to($Feather.position) < 49:
+		feather = true
+		sound(988,.7)
+		tell("When the water took the street, he whistled all night.",3.)
+	if keys.has("ring"):
+		if not guards.is_empty():
+			tell("The bell is locked. Defeat all three guards.")
+		elif not duet:
+			tell("Use Reprise to light both seals together.")
+		elif not at_bell():
+			tell("Climb to the bell on the upper ledge.")
+		else:
+			mode = "clear"
+			for pitch in [392,494,587,784]:
+				sound(pitch,2.)
+
+func sparks(at: Vector2, color: Color):
+	for i in 18:
+		particles.append({pos=at,vel=Vector2.from_angle(i*2.4)*(75+i*10),life=.4,color=color})
+
+# Cache short synthesized notes. No audio files or streaming dependencies.
+func sound(hz: int, length: float):
+	if muted or DisplayServer.get_name() == "headless":
+		return
+	var key := Vector2(hz,length)
+	if not sounds.has(key):
+		var wav := AudioStreamWAV.new()
+		wav.mix_rate = 22050
+		wav.format = AudioStreamWAV.FORMAT_16_BITS
+		var data := PackedByteArray()
+		data.resize(roundi(length*wav.mix_rate)*2)
+		for i in int(data.size()/2):
+			var t := float(i)/wav.mix_rate
+			var a := TAU*t*hz
+			var envelope := minf(1.,t*250)*pow(1.-t/length,3)
+			data.encode_s16(i*2,roundi((sin(a)+.32*sin(2.01*a)+.13*sin(4.14*a))*4200*envelope))
+		wav.data = data
+		sounds[key] = wav
+	var player := AudioStreamPlayer.new()
+	add_child(player)
+	player.stream = sounds[key]
+	player.finished.connect(player.queue_free)
+	player.play()
+
+func toggle_sound():
+	muted = not muted
+	if muted:
+		for child in get_children():
+			if child is AudioStreamPlayer:
+				child.stop()
+				child.queue_free()
+	else:
+		sound(784,.24)
+
+func _exit_tree():
+	for child in get_children():
+		if child is AudioStreamPlayer:
+			child.stop()

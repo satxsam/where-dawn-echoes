@@ -1,0 +1,18 @@
+shader_type canvas_item;
+uniform sampler2D night : source_color, filter_linear;
+uniform vec2 origin = vec2(640.0, 375.0);
+uniform float radius = 1600.0;
+uniform bool dusk = false;
+uniform float pan = 0.0;
+
+void fragment() {
+    vec2 uv = (UV * vec2(1280.,720.) + vec2(50. + pan,42.)) / vec2(1380.,780.);
+    vec3 sun = texture(TEXTURE, uv).rgb * vec3(.92,.84,.78);
+    vec3 moon = texture(night, uv).rgb * vec3(.7,.76,.91);
+    float dist = distance(UV * vec2(1280.,720.), origin) - radius;
+    float f = smoothstep(-17.,17.,dist);
+    vec3 sky = mix(sun,moon,dusk ? 1.-f : f);
+    sky += (1.-smoothstep(0.,3.,abs(dist))) * (dusk ? vec3(.51,.52,.98) : vec3(.95,.7,.32));
+    float vignette = .92 * (1.-smoothstep(0.,.29,UV.y)) + .92 * smoothstep(.62,1.,UV.y);
+    COLOR = vec4(mix(sky, vec3(.009,.032,.067),vignette),1.);
+}

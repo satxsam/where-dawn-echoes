@@ -3,3 +3,5 @@ blender/renders/
 blender/blendcache_*/
 blender/__pycache__/
 .DS_Store
+
+.godot/

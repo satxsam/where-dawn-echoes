@@ -1,0 +1,301 @@
+extends Node2D
+
+const GOLD := Color("ffda93")
+const PAPER := Color("fff5db")
+const INK := Color("051321")
+const MOON := Color("bfafff")
+const TEAL := Color("91fff1")
+const RED := Color("ff6079")
+const DIM := Color("c0d5dc")
+const PROPS := preload("res://art/props.webp")
+const HERO := [preload("res://art/cel.webp"), preload("res://art/model.webp")]
+const CAST := [preload("res://art/cast-cel.webp"),preload("res://art/cast-model.webp")]
+const COVER := preload("res://art/cover.webp")
+@onready var g = get_parent()
+@onready var font := ThemeDB.fallback_font
+@onready var motions: Dictionary = load("res://art/motions.json").data
+@onready var cast: Dictionary = load("res://art/cast.json").data
+var glow_tex := GradientTexture2D.new()
+var display := SystemFont.new()
+var style := 0
+var clock := 0.
+
+func _ready():
+	display.font_names = PackedStringArray(["Georgia","Times New Roman","DejaVu Serif"])
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0,.4,1])
+	gradient.colors = PackedColorArray([Color.WHITE,Color(1,1,1,.34),Color(1,1,1,0)])
+	glow_tex.width = 128
+	glow_tex.height = 128
+	glow_tex.gradient = gradient
+	glow_tex.fill = GradientTexture2D.FILL_RADIAL
+	glow_tex.fill_from = Vector2(.5,.5)
+	glow_tex.fill_to = Vector2(.5,0)
+
+func _process(dt):
+	clock += dt
+
+func glow(at: Vector2, radius: float, color: Color):
+	draw_texture_rect(glow_tex,Rect2(at-Vector2.ONE*radius,Vector2.ONE*radius*2),false,color)
+
+func text(s: String, x: float, y: float, size := 19, color := PAPER):
+	var typeface: Font = display if size >= 25 else font
+	var at := Vector2(roundf(x-typeface.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x*.5),roundf(y+size*.34))
+	draw_string(typeface,at+Vector2(1,2),s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color("000614df"))
+	draw_string(typeface,at,s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
+
+func diamond(at: Vector2, radius: float, color: Color):
+	draw_colored_polygon(PackedVector2Array([at+Vector2.UP*radius,at+Vector2.RIGHT*radius,at+Vector2.DOWN*radius,at+Vector2.LEFT*radius]),color)
+
+func ornament(y: float, width: float):
+	for d in [-1,1]:
+		draw_line(Vector2(640+d*14,y),Vector2(640+d*width,y),GOLD,1.)
+		diamond(Vector2(640+d*width,y),3.,GOLD)
+	diamond(Vector2(640,y),7.,GOLD)
+	diamond(Vector2(640,y),4.,INK)
+
+# Every crop has a signed offset from the feet (or the middle of the wings).
+func pose(sheet: Texture2D, data: Dictionary, clip: Array, at: Vector2, face: int, factor: float, tint := Color.WHITE):
+	var frames: Array = data.clips[clip[0]]
+	var i := clampi(floori(clip[1]*frames.size()),0,frames.size()-1)
+	var r: Array = data.rects[str(int(frames[i]))]
+	draw_set_transform(at,0,Vector2(face*factor,factor))
+	draw_texture_rect_region(sheet,Rect2(r[4],r[5],r[2],r[3]),Rect2(r[0],r[1],r[2],r[3]),tint)
+	draw_set_transform(Vector2.ZERO)
+
+func guardian(a: Dictionary, replay := false):
+	var color := MOON if a.blade else GOLD
+	var tint := Color.WHITE
+	if replay:
+		tint = Color(1.15,1.16,1.9,.72) if a.dark else Color(1.7,1.27,.7,.72)
+		glow(a.pos-Vector2(0,35),75,Color(TEAL,.51))
+		sigil(a.pos-Vector2(0,104),a.dark)
+	elif g.p.inv > 0 and int(g.elapsed*16)%2:
+		tint.a = .52
+	if a.pose[0] == "dash":
+		for i in range(1,5):
+			pose(HERO[style],motions,a.pose,a.pos-Vector2(a.face*i*22,2),a.face,.465,Color(color,.3/i))
+	pose(HERO[style],motions,a.pose,a.pos-Vector2(0,2),a.face,.465,tint)
+	if a.active:
+		draw_set_transform(a.pos-Vector2(0,42),0,Vector2(a.face,.68))
+		var reach := 145 if a.blade else 109
+		draw_arc(Vector2.ZERO,reach,-.67,.54,23,Color(color,.43),14,true)
+		draw_arc(Vector2.ZERO,reach,-.63,.48,23,PAPER,3,true)
+		draw_set_transform(Vector2.ZERO)
+
+func sigil(at: Vector2, dark: bool):
+	var color := MOON if dark else GOLD
+	draw_circle(at,15,INK)
+	draw_circle(at,15,color,false,1.5,true)
+	if dark:
+		draw_circle(at,10,MOON)
+		draw_circle(at+Vector2(4,-3),9,INK)
+	else:
+		draw_circle(at,5,GOLD)
+		for i in 8:
+			var ray := Vector2.from_angle(i*PI/4)
+			draw_line(at+ray*8,at+ray*11,GOLD,2.)
+
+func guard(e):
+	var bat: bool = e.kind == "bat"
+	var dormant: bool = bat and not g.p.dark
+	var at: Vector2 = e.pos-Vector2(0,e.h*.5 if bat else 2)
+	var head: Vector2 = e.pos-Vector2(0,e.h+26)
+	var tint := Color.WHITE
+	if dormant:
+		tint = Color(.09,.07,.17,.5)
+		sigil(head,true)
+	elif e.flash > 0:
+		tint = Color(3,3,3)
+	elif e.kind == "bellguard":
+		if not g.p.dark:
+			sigil(head+Vector2(40,0),true)
+		else:
+			tint = Color(.56,.92,1.6)
+	if not dormant and e.phase in ["warn","attack"]:
+		var warn: bool = e.phase == "warn"
+		if warn:
+			glow(head,28,Color(RED,.9))
+			text("!",head.x,head.y,28)
+		if e.move == "shot":
+			glow(at,57,Color(RED,.7))
+			if warn:
+				draw_circle(at,6+28*e.timer/e.warning,PAPER,false,2.)
+		else:
+			var bounds := Rect2(e.pos-Vector2(132,85),Vector2(264,85))
+			if e.move == "rush":
+				var far := clampf(e.pos.x+e.face*(241 if e.kind=="beetle" else 348),23,1257)
+				bounds = Rect2(e.pos-Vector2(0,e.h),Vector2(far-e.pos.x,e.h)).abs()
+			draw_rect(bounds,Color(RED,.31) if warn else Color(PAPER,.62))
+			draw_line(Vector2(bounds.position.x,bounds.end.y-3),bounds.end-Vector2(0,3),RED,4.)
+	pose(CAST[style],cast[e.kind],e.pose(),at,e.face,e.h/cast[e.kind].pixels,tint)
+	if e.hp < e.total and not dormant:
+		var start: Vector2 = head+Vector2(-24,14)
+		draw_rect(Rect2(start,Vector2(48,4)),INK)
+		draw_rect(Rect2(start,Vector2(48.*e.hp/e.total,4)),RED)
+
+func scenery():
+	for x in [46,1234]:
+		draw_texture_rect_region(PROPS,Rect2(x-33,382,66,223),Rect2(1217,346,145,644))
+		glow(Vector2(x,437),87,Color("ffbc5485"))
+	for i in 68:
+		var dot := Vector2(fmod(i*173.+clock*(14+i%18),1320)-20,720-fmod(113.*i+clock*(11+i%15),720))
+		draw_circle(dot,1.1+i%3*.29,Color(GOLD,.42+.23*sin(clock+i)))
+	if not g.feather:
+		var at: Vector2 = g.get_node("Feather").position + Vector2(0,sin(clock*3)*5)
+		glow(at,48,Color(GOLD,.7))
+		draw_set_transform(at,.53)
+		draw_colored_polygon(PackedVector2Array([Vector2(0,-23),Vector2(8,-11),Vector2(7,1),Vector2(0,15),Vector2(-7,6),Vector2(-2,5),Vector2(-8,0),Vector2(-6,-13)]),PAPER)
+		draw_line(Vector2(0,-13),Vector2(0,22),Color("a86620"),1.8)
+		draw_set_transform(Vector2.ZERO)
+	if g.duet:
+		var at: Vector2 = g.get_node("Bell").position-Vector2(0,62)
+		glow(at,105,Color(GOLD,.55))
+		draw_circle(at,55+sin(clock*3)*4,GOLD,false,2.,true)
+	elif g.guards.is_empty():
+		for i in 2:
+			var at: Vector2 = g.seals[i]-Vector2(0,6)
+			var color := GOLD if i == 0 else MOON
+			glow(at,108,Color(color,.83 if g.lit(i) else .34))
+			draw_set_transform(at,0,Vector2(1,.25))
+			draw_circle(Vector2.ZERO,64,PAPER if g.lit(i) else color,false,6.,true)
+			draw_set_transform(Vector2.ZERO)
+			sigil(at-Vector2(0,100),i==1)
+			if g.lit(i):
+				diamond(at-Vector2(0,125),6.,PAPER)
+
+func hint() -> String:
+	var shift := "LB" if g.pad else "L"
+	var echo := "RB then X" if g.pad else "Q then J"
+	if g.elapsed < g.until:
+		return g.message
+	if g.duet:
+		if g.at_bell():
+			return ("Y" if g.pad else "E")+"    Ring the bell"
+		return "Double jump from the right moon ledge in Dusk to reach the bell."
+	if not g.guards.is_empty():
+		if not g.p.dark and g.guards.any(func(e): return e.kind!="beetle"):
+			return shift+"    Shift to Dusk to strike moon-marked guards."
+		return "Strike incoming shots to reflect them. Dash through red warnings."
+	if not g.tape.is_empty():
+		return "Stay on your seal while the echo retraces your steps."
+	for i in 2:
+		if g.on_seal(g.p,i):
+			if g.history.any(func(a): return g.on_seal(a,1-i)):
+				return "Stay here. Press "+echo+" to replay your other voice."
+			return "Run to the "+("right seal in Dusk" if i==0 else "left seal in Dawn")+".    "+shift+"   Shift"
+	return "Stand on the left seal in Dawn or the right seal in Dusk. Your echo is recording."
+
+func hud():
+	for i in 6:
+		var at := Vector2(44+i*28,47)
+		diamond(at,12,GOLD)
+		diamond(at,9,Color("e43e4d") if g.p.health>i else INK)
+		if g.p.health>i:
+			diamond(at-Vector2(2,2),3.5,PAPER)
+	draw_rect(Rect2(32,72,164,5),INK)
+	draw_rect(Rect2(32,72,164*g.p.charge,5),TEAL)
+	text("REPRISE" if g.tape.size() else "ECHO  READY" if g.p.charge>=1 else "CHARGING",114,94,13,TEAL)
+	sigil(Vector2(246,47),g.p.dark)
+	text("DUSK" if g.p.dark else "DAWN",302,46,18,MOON if g.p.dark else GOLD)
+	draw_rect(Rect2(230,72,102*clampf(1.-g.p.shift/.5,0,1),4),MOON if g.p.dark else GOLD)
+	text("03    /    05",640,27,14,GOLD)
+	text("The Drowned Choir",640,62,30)
+	text("STUDIO" if style else "CEL",1080,48,15,DIM)
+	text("FEATHER   "+("1" if g.feather else "0")+" / 1",1190,48,15,GOLD)
+	draw_rect(Rect2(0,631,1280,89),Color("04101ddc"))
+	text(hint(),640,657,19,PAPER)
+	text("A   Jump     X   Strike     B   Dash     LB   Shift     RB   Echo     Y   Bell     Menu   Pause" if g.pad else "A / D   Move     Space × 2   Jump     J   Strike     Shift   Dash     L   Shift     Q   Echo     E   Bell     Esc   Pause",640,694,16,DIM)
+
+func overlay():
+	draw_rect(Rect2(0,0,1280,720),Color("04101cc9"))
+
+	if g.mode == "echo":
+		glow(Vector2(640,201),148,Color(TEAL,.22))
+		pose(CAST[style],cast.spirit,["travel",fmod(clock*2,1)],Vector2(640,200),1,115./cast.spirit.pixels)
+		text("An echo answers",640,306,44)
+		ornament(357,153)
+		for i in 2:
+			var key: String = (["X","B"] if g.pad else ["J","K"])[i]
+			var action := "Reprise" if i==0 else "Nightfall" if g.p.dark else "Shelter"
+			var x := 470+i*340
+			if i == g.selection:
+				diamond(Vector2(x-125,422),6,GOLD)
+				diamond(Vector2(x+125,422),6,GOLD)
+			text(key+"   "+action,x,422,25,GOLD if i==g.selection else DIM)
+		var info := "Replay %.1f seconds of movement, shifts and strikes." % (g.history.size()*g.STEP)
+		if g.selection:
+			info = "Strike nearby enemies and clear their shots." if g.p.dark else "Restore two hearts and clear enemy shots."
+		text(info,640,511,20,TEAL)
+		text("Menu    Cancel" if g.pad else "Esc    Cancel",640,603,16,DIM)
+		return
+	var heading: String = {"pause":"Paused","dead":"Lost to the tide","clear":"A whistle in reply"}[g.mode]
+	text("D A W N     &     D U S K",640,123,17,GOLD)
+	text(heading,640,203,64)
+	ornament(269,217)
+	if g.mode == "pause":
+		text("The Drowned Choir",640,322,29)
+		text("Defeat three guards, sing with your echo and ring the bell.",640,375,21,DIM)
+		text("Stick   Move        A × 2   Jump        X   Strike        B   Dash" if g.pad else "A / D   Move        Space × 2   Jump        J   Strike        Shift   Dash",640,443,18)
+		text("LB   Shift        RB   Echo        Y   Ring        R3   Style" if g.pad else "L   Shift        Q   Echo        E   Ring        V   Style",640,479,18)
+	elif g.mode == "clear":
+		text("When the water took the street, he whistled all night." if g.feather else "Two voices, one bell. A feather still waits on the moon ledge.",640,370,23)
+		text("%.1f s     /     %d parries     /     %d hearts" % [g.elapsed,g.parries,g.p.health],640,450,19,TEAL)
+	else:
+		text("Dash through red warnings or reflect a shot with your blade.",640,382,22,DIM)
+	var action := "Resume" if g.mode=="pause" else "Play again"
+	glow(Vector2(640,574),110,Color(GOLD,.1))
+	text(("A" if g.pad else "Enter")+"     "+action,640,574,25,GOLD)
+	text("F    Fullscreen         M    Sound         R    Restart",640,662,15,DIM)
+
+func title_screen():
+	draw_texture_rect(COVER,Rect2(0,0,1280,720),false)
+	for i in 56:
+		var at := Vector2(fmod(i*191+clock*17,1280),720-fmod(i*97+clock*(13+i%18),720))
+		draw_circle(at,1+i%3*.31,Color(GOLD,.46+.4*sin(i+clock)))
+	for d in [-1,1]:
+		draw_line(Vector2(300+d*86,158),Vector2(300+d*171,158),GOLD,1.)
+		diamond(Vector2(300+d*171,158),4.,GOLD)
+	text("W H E R E",300,158,22,GOLD)
+	text("Dawn Echoes",300,237,79)
+	text("D A W N     &     D U S K",300,321,18,GOLD)
+	text("The Drowned Choir",300,410,30)
+	text("Fight the guards. Sing with your echo.",300,458,18,DIM)
+	for d in [-1,1]:
+		diamond(Vector2(300+d*(119+6*sin(clock*3)),551),5.,GOLD)
+	text("A    Begin" if g.pad else "Enter    Begin",300,550,24,GOLD)
+	text("Menu   Controls in play" if g.pad else "Esc   Controls in play       F   Fullscreen",300,651,15,DIM)
+
+func _draw():
+	if not g.p:
+		return
+	if g.mode == "title":
+		title_screen()
+		return
+	style = int(g.studio)
+	scenery()
+	for e in g.guards:
+		guard(e)
+	for shot in g.shots:
+		var tint := TEAL if shot.friendly else Color("ff51ef")
+		glow(shot.pos,39,tint)
+		draw_circle(shot.pos,11,tint)
+		draw_circle(shot.pos,5,PAPER)
+	if g.mode == "echo":
+		for i in range(1,g.history.size()):
+			draw_line(g.history[i-1].pos-Vector2(0,39),g.history[i].pos-Vector2(0,39),TEAL,3.)
+		for i in range(0,g.history.size(),45):
+			guardian(g.history[i],true)
+	if g.ghost.size():
+		guardian(g.ghost,true)
+	guardian(g.p.snapshot(g.elapsed,g.jump_impulse))
+	if g.p.health>0 and g.p.charge>=1 and g.tape.is_empty():
+		var at: Vector2 = g.p.pos-Vector2(44*g.p.face,106+sin(clock*4)*6)
+		glow(at,42,Color(TEAL,.38))
+		pose(CAST[style],cast.spirit,["travel",fmod(clock*2,1)],at,g.p.face,43./cast.spirit.pixels)
+	for part in g.particles:
+		draw_line(part.pos,part.pos-part.vel*.038,Color(part.color,part.life/.4),2.4)
+	if g.mode == "play":
+		hud()
+	elif g.mode != "dead" or g.p.death>.72:
+		overlay()

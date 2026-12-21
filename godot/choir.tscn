@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://godot/choir.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/daychoir.webp" id="2"]
+[ext_resource type="Texture2D" path="res://art/choir.webp" id="3"]
+[ext_resource type="Shader" path="res://godot/shift.gdshader" id="4"]
+[ext_resource type="Script" path="res://godot/ledge.gd" id="5"]
+[ext_resource type="Texture2D" path="res://art/props.webp" id="6"]
+[ext_resource type="Script" path="res://godot/stage.gd" id="7"]
+
+[sub_resource type="ShaderMaterial" id="Sky"]
+shader = ExtResource("4")
+shader_parameter/night = ExtResource("3")
+
+[node name="DrownedChoir" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Sky" type="TextureRect" parent="."]
+material = SubResource("Sky")
+offset_right = 1280.0
+offset_bottom = 720.0
+texture = ExtResource("2")
+expand_mode = 1
+mouse_filter = 2
+
+[node name="Platforms" type="Node2D" parent="."]
+
+[node name="Floor" type="Node2D" parent="Platforms"]
+position = Vector2(0,605)
+script = ExtResource("5")
+width = 1280
+
+[node name="Sun" type="Node2D" parent="Platforms"]
+position = Vector2(185,425)
+script = ExtResource("5")
+width = 250
+world = 1
+
+[node name="Belfry" type="Node2D" parent="Platforms"]
+position = Vector2(535,270)
+script = ExtResource("5")
+width = 215
+
+[node name="Moon" type="Node2D" parent="Platforms"]
+position = Vector2(860,415)
+script = ExtResource("5")
+width = 285
+world = 2
+
+[node name="Bell" type="Sprite2D" parent="."]
+position = Vector2(640,270)
+texture = ExtResource("6")
+scale = Vector2(0.20833,0.20833)
+offset = Vector2(0,-324)
+region_enabled = true
+region_rect = Rect2(561,345,464,648)
+
+[node name="Guardian" type="Marker2D" parent="."]
+position = Vector2(105,605)
+
+[node name="DawnSeal" type="Marker2D" parent="."]
+position = Vector2(455,605)
+
+[node name="DuskSeal" type="Marker2D" parent="."]
+position = Vector2(825,605)
+
+[node name="Feather" type="Marker2D" parent="."]
+position = Vector2(1040,380)
+
+[node name="Guards" type="Node2D" parent="."]
+
+[node name="Beetle" type="Marker2D" parent="Guards"]
+position = Vector2(520,605)
+
+[node name="Bat" type="Marker2D" parent="Guards"]
+position = Vector2(800,265)
+
+[node name="Bellguard" type="Marker2D" parent="Guards"]
+position = Vector2(1050,605)
+
+[node name="Stage" type="Node2D" parent="."]
+script = ExtResource("7")
