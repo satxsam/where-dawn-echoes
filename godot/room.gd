@@ -23,6 +23,11 @@ const STEP := 1.0/120
 @onready var platforms := $Platforms.get_children()
 @onready var seals := [$DawnSeal.position,$DuskSeal.position] if has_node("DawnSeal") and has_node("DuskSeal") else []
 # A standalone scene has no campaign parent and simply replays on completion.
+var crossing
+var show_prologue := false
+var prologue
+var arrival_fade:=0.
+var companion
 var chapter := 1
 var chapters := 1
 var previous_feathers := 0
@@ -78,7 +83,7 @@ func _ready():
 	bind("strike",[KEY_J,KEY_X],JOY_BUTTON_X)
 	bind("shift",[KEY_L],JOY_BUTTON_LEFT_SHOULDER)
 	bind("echo",[KEY_Q],JOY_BUTTON_RIGHT_SHOULDER)
-	bind("ring",[KEY_E],JOY_BUTTON_Y)
+	bind("whistle",[KEY_E],JOY_BUTTON_Y)
 	bind("pause",[KEY_ESCAPE],JOY_BUTTON_START)
 	bind("style",[KEY_V],JOY_BUTTON_RIGHT_STICK)
 	restart()
@@ -128,6 +133,8 @@ func restart():
 	disconnected = false
 	queued.clear()
 	p = Guardian.new($Guardian.position)
+	crossing = null
+	companion = preload("res://godot/companion.gd").new(p.pos)
 	mode = "play"
 	guards.clear()
 	regent = null
@@ -159,6 +166,24 @@ func restart():
 		ledge.dusk = false
 	tell(intro,4.)
 
+func begin_prologue():
+	queued.clear()
+	mode = "prologue"
+	$District.hide()
+	prologue = preload("res://godot/prologue.tscn").instantiate()
+	prologue.room = self
+	prologue.finished.connect(end_prologue.bind(true),CONNECT_ONE_SHOT)
+	add_child(prologue)
+
+func end_prologue(natural:=false):
+	if mode!="prologue":return
+	prologue.hide()
+	prologue.queue_free()
+	prologue = null
+	$District.show()
+	restart()
+	arrival_fade=1. if natural else 0.
+
 func _input(event):
 	if advancing:
 		return
@@ -176,7 +201,7 @@ func _input(event):
 			if event.is_action_pressed("strike"):
 				restart()
 				return
-			if event.is_action_pressed("ring"):
+			if event.is_action_pressed("whistle"):
 				toggle_sound()
 				return
 			if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_DPAD_DOWN:
@@ -188,6 +213,19 @@ func _input(event):
 			if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_BACK:
 				toggle_fullscreen()
 				return
+	if mode == "prologue":
+		if event is InputEventKey and event.pressed and not event.echo:
+			active_pad = -1
+			match event.keycode:
+				KEY_M: toggle_sound()
+				KEY_N: audio.music_enabled = not audio.music_enabled
+				KEY_F: toggle_fullscreen()
+				KEY_ENTER, KEY_ESCAPE, KEY_SPACE: end_prologue()
+		elif event.is_action_pressed("jump") or event.is_action_pressed("pause"):
+			end_prologue()
+		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			end_prologue()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		active_pad = -1
 		disconnected = false
@@ -237,7 +275,11 @@ func confirm():
 				continued.emit()
 			else:
 				restart()
-		"title","dead": restart()
+		"title":
+			if show_prologue:begin_prologue()
+			else:restart()
+		"prologue": end_prologue()
+		"dead": restart()
 		"pause":
 			disconnected = false
 			mode = "play"
@@ -252,7 +294,7 @@ func _physics_process(dt):
 		p.death += dt
 	if mode != "play":
 		return
-	for action in ["jump","shift","dash","echo","ring"]:
+	for action in ["jump","shift","dash","echo","whistle"]:
 		if Input.is_action_just_pressed(action) and not consumed.has(action):
 			queued[action] = true
 	if Input.is_action_pressed("strike") and not consumed.has("strike"):
@@ -264,6 +306,8 @@ func _physics_process(dt):
 		queued.clear()
 
 func _process(dt):
+	arrival_fade=move_toward(arrival_fade,0.,dt*2.)
+	companion.update(self,dt)
 	feedback.update(self,dt)
 	audio.mix(self,dt)
 	var shader = $Sky.material
@@ -273,7 +317,7 @@ func _process(dt):
 	shader.set_shader_parameter("pan",(p.pos.x-640)*.055)
 	$Stage.queue_redraw()
 
-func change_world():
+func change_world(quiet:=false):
 	if message.begins_with("Shift to Dusk"):
 		until = 0
 	origin = p.pos-Vector2(0,40)
@@ -283,7 +327,7 @@ func change_world():
 		if enemy.kind == "hunter":
 			enemy.counter_shift(self)
 	sparks(origin,Color("bdacff") if p.dark else Color("ffdf9a"))
-	sound("shift" if p.dark else "dawn")
+	if not quiet:sound("shift" if p.dark else "dawn")
 
 func tell(note: String, seconds := 2.):
 	message = note
@@ -362,6 +406,7 @@ func cast(replay: bool):
 	if replay:
 		p.listen = .58
 		tape = history.duplicate()
+		if not tape.is_empty():companion.reprise(tape[0].pos)
 		frames = 0
 		for enemy in guards:
 			enemy.marked[1] = -1
@@ -407,17 +452,20 @@ func on_seal(a, index: int) -> bool:
 func lit(index: int) -> bool:
 	return on_seal(p,index) or (not ghost.is_empty() and on_seal(ghost,index))
 
-func at_bell() -> bool:
-	var bell := $Bell.position as Vector2
-	if absf(p.pos.x-bell.x)<82 and absf(p.pos.y-37-bell.y)<119:
+func at_overlook() -> bool:
+	var overlook := $Overlook.position as Vector2
+	if absf(p.pos.x-overlook.x)<82 and absf(p.pos.y-37-overlook.y)<119:
 		return true
 	for ledge in platforms:
-		if ledge.position.y == bell.y and ledge.position.y != $Platforms/Floor.position.y and p.pos.y == bell.y and ledge.above(p.pos.x) and ledge.above(bell.x):
+		if ledge.position.y == overlook.y and ledge.position.y != $Platforms/Floor.position.y and p.pos.y == overlook.y and ledge.above(p.pos.x) and ledge.above(overlook.x):
 			return true
 	return false
 
 func simulate(direction: int, keys: Dictionary):
 	if mode != "play":
+		return
+	if crossing!=null:
+		crossing.advance(self,STEP,keys.has("shift"))
 		return
 	if freeze > 0:
 		freeze -= STEP
@@ -431,6 +479,10 @@ func simulate(direction: int, keys: Dictionary):
 			selection = 0
 			return
 		tell("Wait for Reprise to finish." if tape.size() else "Keep fighting to charge your echo.")
+	if keys.has("whistle") and keys.has("shift") and unlocked() and at_overlook():
+		keys=keys.duplicate()
+		keys.erase("shift")
+		keys["queued_reply"]=true
 	p.move(self,STEP,direction,keys)
 	strike(p.snapshot(elapsed,jump_impulse),false)
 	ghost = {} if tape.is_empty() else tape[frames]
@@ -449,7 +501,7 @@ func simulate(direction: int, keys: Dictionary):
 			clear_echo()
 			tell("The choir needs two voices. Stand on the left seal in Dawn.",2.)
 		else:
-			tell("The bell is free.",1.)
+			tell("Find the three lights and whistle.",1.)
 	if puzzle() and lit(0) and lit(1):
 		duet = true
 		if regent != null:
@@ -461,7 +513,7 @@ func simulate(direction: int, keys: Dictionary):
 			p.charge = 1.
 			tell("Defeat the twins within ten seconds of each other.",3.)
 		else:
-			tell("The choir remembers. Ring the bell above.")
+			tell("The choir remembers. Whistle from the ledge above.")
 		for seal in seals:
 			sparks(seal,Color("9bffee"))
 		sound("duet")
@@ -483,16 +535,22 @@ func simulate(direction: int, keys: Dictionary):
 		feather = true
 		sound("feather")
 		tell(memory_line,3.)
-	if keys.has("ring"):
+	if keys.has("whistle"):
 		if puzzle():
 			tell("Use Reprise to light both seals together.")
 		elif not guards.is_empty():
-			tell("The bell is locked. Defeat the remaining guards.")
-		elif not at_bell():
+			tell("Defeat the guards so your echo can hear you.")
+		elif not at_overlook():
 			tell(route)
 		else:
-			mode = "clear"
-			sound("call")
+			var ledge:Vector2=$Overlook.position
+			# Preserve the generous interaction across the whole upper ledge.
+			if not p.grounded or p.pos.y!=ledge.y:p.pos=ledge
+			p.grounded=true
+			p.vy=0.
+			particles.clear()
+			crossing=preload("res://godot/crossing.gd").new(self)
+			crossing.requested=keys.has("queued_reply")
 
 func sparks(at: Vector2, color: Color):
 	for i in 18:

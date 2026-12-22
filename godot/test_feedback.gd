@@ -53,7 +53,7 @@ func run():
 	enemy.wound(room,enemy.hp,true)
 	room.freeze = 0
 	room.simulate(0,{})
-	check(room.guards.is_empty() and room.unlocked() and room.feedback.fallen.size()==1,"Defeat releases the bell immediately")
+	check(room.guards.is_empty() and room.unlocked() and room.feedback.fallen.size()==1,"Defeat releases the overlook immediately")
 	room.feedback.update(room,.65)
 	check(room.feedback.fallen.is_empty() and room.position==Vector2.ZERO,"Camera and defeat settle")
 	var key := InputEventJoypadButton.new()

@@ -57,12 +57,12 @@ func run():
 	room._input(pad)
 	audio.mix(room,4.)
 	check(layers.dusk.volume_linear < .001 and layers.water.volume_linear > .1, "Ambience only")
-	room.sound("call")
-	check(audio.effects["call"].playing, "Bell audible with music off")
+	room.sound("whistle")
+	check(audio.effects["whistle"].playing, "Call audible with music off")
 	game.open_room(4)
 	room = game.current
 	room.set_physics_process(false)
-	check(audio.effects["call"].playing and not audio.music_enabled, "Bell and options carry across rooms")
+	check(audio.effects["whistle"].playing and not audio.music_enabled, "Call and options carry across rooms")
 	var key := InputEventKey.new()
 	key.keycode = KEY_N
 	key.pressed = true

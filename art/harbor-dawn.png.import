@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b20xaihds3vb1"
-path="res://.godot/imported/tower.webp-9ec805ccddbf015b04728030a539ddb8.ctex"
+uid="uid://bef2quu63cyk6"
+path="res://.godot/imported/harbor-dawn.png-7066022ba72ad05bfeeaee85d54ddf5a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/tower.webp"
-dest_files=["res://.godot/imported/tower.webp-9ec805ccddbf015b04728030a539ddb8.ctex"]
+source_file="res://art/harbor-dawn.png"
+dest_files=["res://.godot/imported/harbor-dawn.png-7066022ba72ad05bfeeaee85d54ddf5a.ctex"]
 
 [params]
 

@@ -1,11 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://godot/room.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/daycity.webp" id="2"]
-[ext_resource type="Texture2D" path="res://art/city.webp" id="3"]
+[ext_resource type="Texture2D" path="res://art/harbor-dawn.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/harbor-dusk.png" id="3"]
 [ext_resource type="Shader" path="res://godot/shift.gdshader" id="4"]
 [ext_resource type="Script" path="res://godot/ledge.gd" id="5"]
-[ext_resource type="Texture2D" path="res://art/props.webp" id="6"]
 [ext_resource type="Script" path="res://godot/stage.gd" id="7"]
 [ext_resource type="Script" path="res://godot/spawn.gd" id="8"]
 [ext_resource type="Script" path="res://godot/landmark.gd" id="9"]
@@ -21,12 +20,12 @@ shader_parameter/night_hue = -0.314
 [node name="EmptyFerry" type="Node2D"]
 script = ExtResource("1")
 room_title = "The Empty Ferry"
-memory_line = "The ferryman heard him. So did the keeper of the tower."
+memory_line = "The ferryman turned the boat around. I saw his lantern move."
 wind = 0.55
 water = 0.95
 voices = 0.2
 intro = "The Mirror Hunter counters each shift. Expect a rush in Dawn and a shot in Dusk."
-route = "The ferry bell hangs above the far right platform."
+route = "Whistle from the far right platform, above the ferry."
 
 [node name="Sky" type="TextureRect" parent="."]
 material = SubResource("Sky")
@@ -72,13 +71,9 @@ script = ExtResource("5")
 width = 230
 world = 0
 
-[node name="Bell" type="Sprite2D" parent="."]
+[node name="Overlook" type="Marker2D" parent="."]
 position = Vector2(1115,480)
-texture = ExtResource("6")
-scale = Vector2(0.20833,0.20833)
-offset = Vector2(0,-324)
-region_enabled = true
-region_rect = Rect2(561,345,464,648)
+script = ExtResource("9")
 
 [node name="Guardian" type="Marker2D" parent="."]
 position = Vector2(105,605)

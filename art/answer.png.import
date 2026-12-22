@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dgykpsa74cap6"
-path="res://.godot/imported/daycity.webp-77c8e0e970f5638f2d933a88e6d33434.ctex"
+uid="uid://cn0yutyv1tyag"
+path="res://.godot/imported/answer.png-72f378e433b0e08c036d665bd64bdc8c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/daycity.webp"
-dest_files=["res://.godot/imported/daycity.webp-77c8e0e970f5638f2d933a88e6d33434.ctex"]
+source_file="res://art/answer.png"
+dest_files=["res://.godot/imported/answer.png-72f378e433b0e08c036d665bd64bdc8c.ctex"]
 
 [params]
 

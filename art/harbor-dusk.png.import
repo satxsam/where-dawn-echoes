@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dummk1sfnp3pq"
-path="res://.godot/imported/sprites.webp-83d9292d3bfedd3befc65353f5925ecd.ctex"
+uid="uid://bwgg15baqbyjq"
+path="res://.godot/imported/harbor-dusk.png-39b5f3f475152d31d32a6cd9fc870e73.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/sprites.webp"
-dest_files=["res://.godot/imported/sprites.webp-83d9292d3bfedd3befc65353f5925ecd.ctex"]
+source_file="res://art/harbor-dusk.png"
+dest_files=["res://.godot/imported/harbor-dusk.png-39b5f3f475152d31d32a6cd9fc870e73.ctex"]
 
 [params]
 

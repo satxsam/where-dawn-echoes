@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://godot/house_of_wings.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://godot/choir.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://godot/empty_ferry.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://godot/high_belfry.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://godot/tide_gate.tscn" id="6"]
 
 [node name="Campaign" type="Node"]
 script = ExtResource("1")

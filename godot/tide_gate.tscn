@@ -1,11 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://godot/room.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/daytower.webp" id="2"]
-[ext_resource type="Texture2D" path="res://art/tower.webp" id="3"]
+[ext_resource type="Texture2D" path="res://art/tide-dawn.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/tide-dusk.png" id="3"]
 [ext_resource type="Shader" path="res://godot/shift.gdshader" id="4"]
 [ext_resource type="Script" path="res://godot/ledge.gd" id="5"]
-[ext_resource type="Texture2D" path="res://art/props.webp" id="6"]
 [ext_resource type="Script" path="res://godot/stage.gd" id="7"]
 [ext_resource type="Script" path="res://godot/spawn.gd" id="8"]
 [ext_resource type="Script" path="res://godot/landmark.gd" id="9"]
@@ -17,15 +16,15 @@ resource_local_to_scene = true
 shader = ExtResource("4")
 shader_parameter/night = ExtResource("3")
 
-[node name="HighBelfry" type="Node2D"]
+[node name="TideGate" type="Node2D"]
 script = ExtResource("1")
-room_title = "The High Belfry"
+room_title = "The Tide Gate"
 memory_line = "I still whistle it sometimes. Just to see who answers."
 wind = 0.85
-water = 0.0
+water = 0.45
 voices = 0.35
 intro = "Strike each Regent in its own world. Bring both down to nine hearts."
-route = "Return to the bell in the middle of the floor."
+route = "Whistle from the center of the floor."
 
 [node name="Sky" type="TextureRect" parent="."]
 material = SubResource("Sky")
@@ -59,13 +58,9 @@ script = ExtResource("5")
 width = 245
 world = 2
 
-[node name="Bell" type="Sprite2D" parent="."]
+[node name="Overlook" type="Marker2D" parent="."]
 position = Vector2(640,605)
-texture = ExtResource("6")
-scale = Vector2(0.20833,0.20833)
-offset = Vector2(0,-324)
-region_enabled = true
-region_rect = Rect2(561,345,464,648)
+script = ExtResource("9")
 
 [node name="Guardian" type="Marker2D" parent="."]
 position = Vector2(105,605)

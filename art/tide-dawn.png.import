@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dfywj7gjlav2o"
-path="res://.godot/imported/daytower.webp-8fcc465113fefe8af3bbb04b69b3faf3.ctex"
+uid="uid://beyp1ui64ooet"
+path="res://.godot/imported/tide-dawn.png-749f171c91785ac0051817bc7bacc885.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/daytower.webp"
-dest_files=["res://.godot/imported/daytower.webp-8fcc465113fefe8af3bbb04b69b3faf3.ctex"]
+source_file="res://art/tide-dawn.png"
+dest_files=["res://.godot/imported/tide-dawn.png-749f171c91785ac0051817bc7bacc885.ctex"]
 
 [params]
 

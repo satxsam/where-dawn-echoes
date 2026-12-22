@@ -47,7 +47,7 @@ func run():
 	game.cast(false)
 	check(game.p.inv > 1.5,"Shelter")
 	game.restart()
-	# Clear the room with ordinary inputs, then solve both seals and ring.
+	# Clear the room with ordinary inputs, then solve both seals and whistle.
 	for i in 400:
 		if not game.guards.size() or game.mode != "play":
 			break
@@ -92,11 +92,16 @@ func run():
 	for i in 33:
 		var dx: float = 640-game.p.pos.x
 		drive(int(signf(dx)) if absf(dx)>10 else 0,{"jump":true} if i in [0,8] else {})
-	drive(0,{"ring":true})
-	check(game.mode == "clear","Bell at %s" % game.p.pos)
+	drive(0,{"whistle":true})
+	check(game.mode=="play" and game.crossing!=null,"Whistle waits for the other world")
+	drive(0,{},42)
+	check(game.mode=="play","No timeout before shifting")
+	drive(0,{"shift":true})
+	drive(0,{},97)
+	check(game.mode == "clear","Call at %s" % game.p.pos)
 	for x in [535,640,750]:
 		game.p.pos = Vector2(x,270)
-		check(game.at_bell(),"Full upper ledge accepts Ring")
+		check(game.at_overlook(),"Full upper ledge accepts Whistle")
 	game.restart()
 	game.guards.clear()
 	game.p.pos = Vector2(825,605)
@@ -113,5 +118,5 @@ func run():
 	game.simulate(0,{})
 	check(game.duet,"One-frame replay counts")
 	if not failed:
-		print("PASS • Movement, combat, reflection, Echo, duet and upper bell")
+		print("PASS • Movement, combat, reflection, Echo, duet and upper overlook")
 	quit(int(failed))

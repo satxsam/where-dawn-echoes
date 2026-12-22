@@ -94,7 +94,7 @@ func finish_room():
 	if chapter==5 and game.p.dark:
 		drive(0,{"shift":true})
 	if chapter==5:
-		check(not game.at_bell() or absf(game.p.pos.x-640)<82,"Floor bell requires proximity")
+		check(not game.at_overlook() or absf(game.p.pos.x-640)<82,"Floor overlook requires proximity")
 	if not game.feather:
 		land(game.get_node("Feather").position.x)
 	check(game.feather,"Feather reachable by jumping")
@@ -104,15 +104,20 @@ func finish_room():
 		land(500)
 	if chapter==2:
 		land(860)
-	var x: float = game.get_node("Bell").position.x
+	var x: float = game.get_node("Overlook").position.x
 	if chapter in [2,3]:
 		for i in 33:
 			var dx: float = x-game.p.pos.x
 			drive(int(signf(dx)) if absf(dx)>10 else 0,{"jump":true} if i in [0,8] else {})
 	else:
 		land(x)
-	drive(0,{"ring":true})
-	check(game.mode=="clear","Ring at %s, target %s" % [game.p.pos,game.get_node("Bell").position])
+	drive(0,{"whistle":true})
+	check(game.mode=="play" and game.crossing!=null,"Whistle waits for the other world")
+	drive(0,{},42)
+	check(game.mode=="play","No timeout before shifting")
+	drive(0,{"shift":true})
+	drive(0,{},97)
+	check(game.mode=="clear","Whistle at %s, target %s" % [game.p.pos,game.get_node("Overlook").position])
 
 func edge_cases(campaign):
 	for i in campaign.rooms.size():
@@ -121,9 +126,9 @@ func edge_cases(campaign):
 		game.set_physics_process(false)
 		game.confirm()
 		check(game.chapter==1 and game.chapters==1 and game.mode=="play","Standalone start")
-		game.p.pos = game.get_node("Bell").position
-		drive(0,{"ring":true})
-		check(game.mode=="play","Bell locked during fight")
+		game.p.pos = game.get_node("Overlook").position
+		drive(0,{"whistle":true})
+		check(game.mode=="play" and game.crossing==null,"Call locked during fight")
 		if i==3:
 			var hunter = game.guards.filter(func(e): return e.kind=="hunter")[0]
 			drive(0,{"shift":true})
@@ -134,7 +139,7 @@ func edge_cases(campaign):
 		if i==4:
 			var boss = game.regent
 			game.p.pos = Vector2(60,605)
-			check(not game.at_bell(),"Cannot ring from far end of floor")
+			check(not game.at_overlook(),"Cannot call from far end of floor")
 			boss.wound(game,50,false)
 			check(boss.pools==[9,18],"First seal caps damage")
 			boss.wound(game,50,true)
@@ -168,6 +173,8 @@ func run():
 		game.set_physics_process(false)
 		if i==0:
 			game.confirm()
+			check(game.mode=="prologue","Campaign opening")
+			game.confirm()
 			game.studio = true
 			game.muted = true
 		check(game.chapter==i+1 and game.mode=="play","Correct room after transition")
@@ -178,7 +185,7 @@ func run():
 		finish_room()
 		if failed:
 			break
-		print("Bell %d rung • %d feathers" % [i+1,game.previous_feathers+int(game.feather)])
+		print("Crossing %d answered • %d feathers" % [i+1,game.previous_feathers+int(game.feather)])
 		game.confirm()
 		await process_frame
 		await process_frame
@@ -186,5 +193,5 @@ func run():
 		game = campaign.current
 		check(game.mode=="title" and game.chapter==1 and campaign.feathers==0,"Fresh start after finale")
 	if not failed:
-		print("PASS • All five scenes, guards, feathers, seals, bells and campaign transitions")
+		print("PASS • All five scenes, guards, feathers, seals, replies and campaign transitions")
 	quit(int(failed))

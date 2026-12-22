@@ -2,6 +2,7 @@ extends Node
 
 # Order is editable in the Inspector. Each PackedScene also runs on its own.
 @export var rooms: Array[PackedScene]
+@export var show_prologue := true
 var current
 var audio := preload("res://godot/soundscape.gd").new()
 var index := 0
@@ -26,6 +27,7 @@ func open_room(number: int):
 	index = number
 	current = next
 	current.chapter = index + 1
+	current.show_prologue = show_prologue and index==0
 	current.chapters = rooms.size()
 	current.previous_feathers = feathers
 	current.continued.connect(advance, CONNECT_DEFERRED | CONNECT_ONE_SHOT)

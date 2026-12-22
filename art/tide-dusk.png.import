@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://5244s72gdo4a"
-path="res://.godot/imported/cover.webp-e3f040445cb8f551163ea844bf5b1612.ctex"
+uid="uid://7brcn2siklin"
+path="res://.godot/imported/tide-dusk.png-74058f6de82b117bbe9ec2b96c175c20.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/cover.webp"
-dest_files=["res://.godot/imported/cover.webp-e3f040445cb8f551163ea844bf5b1612.ctex"]
+source_file="res://art/tide-dusk.png"
+dest_files=["res://.godot/imported/tide-dusk.png-74058f6de82b117bbe9ec2b96c175c20.ctex"]
 
 [params]
 

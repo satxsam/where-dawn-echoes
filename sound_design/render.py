@@ -234,8 +234,6 @@ def hit(kind):
                 * env(t, 0.04, 1.7)
                 * np.exp(-t * 1.1)
             )
-    elif kind == "call":
-        y = bell(196, 6.5) + 0.41 * low(6.5, 166, 57, 6)
     elif kind in ["dawn", "reprise", "shelter", "duet", "free", "feather"]:
         # Brief answers to the score's rising D-F-A call.
         notes = {
@@ -295,9 +293,9 @@ def effects():
     folder.mkdir(exist_ok=True, parents=True)
     for (
         kind
-    ) in "lift land dash blade heavy hit parry shift call dawn reprise shelter duet free feather quake slam hurt nightfall seal rush shot wingbeat".split():
+    ) in "lift land dash blade heavy hit parry shift dawn reprise shelter duet free feather quake slam hurt nightfall seal rush shot wingbeat".split():
         x = hit(kind)
-        long = kind in ["call", "duet", "seal", "shift", "dawn", "nightfall"]
+        long = kind in ["duet", "seal", "shift", "dawn", "nightfall"]
         tail = 2.8 if long else 0.82
         # Bake room reflections into mono samples so even overlapping hits are cheap.
         mix = np.zeros((len(x) + round(S * tail * 0.62), 2))

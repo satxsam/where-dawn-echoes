@@ -2,7 +2,7 @@ extends Node2D
 
 # This layer sits between Sky and Platforms. The water samples only scenery,
 # never combat warnings, the player's silhouette, or the HUD.
-enum Place { WALK, ROOKERY, CHOIR, FERRY, BELFRY }
+enum Place { WALK, ROOKERY, CHOIR, FERRY, TIDE_GATE }
 @export var place := Place.WALK
 @export_range(0.,1.5,.05) var parallax := 1.
 @export_range(0.,1.5,.05) var weather := 1.
@@ -82,49 +82,14 @@ func lantern(at:Vector2, length:float, scale_factor:float):
 	draw_set_transform(Vector2.ZERO)
 
 func walk():
-	# Windows below the flood line disappear into the reflection.
-	for i in 9:
-		var x := float(i*167-49)+offset
-		if i in [1,4,7]:continue
-		var y := 483.+sin(i*2.41)*32.
-		var apex:=Vector2(x+72,y-63.-(i%3)*32.)
-		var wall:=Color("24293a").lerp(Color("0e1d2f"),night)
-		var trim:=Color("7b5947").lerp(Color("395063"),night)
-		draw_rect(Rect2(x,y-4,155,160),wall)
-		var left:=Vector2(x-11,y)
-		var right:=Vector2(x+165,y)
-		polygon([left,apex,right],INK)
-		polygon([left,apex,Vector2(x+72,y)],wall)
-		for k in 6:
-			var h:=k/7.
-			draw_line(left.lerp(apex,h),right.lerp(apex,h),Color("54637144"),2.)
-		draw_polyline(PackedVector2Array([left,apex,right]),trim,3.,true)
-		draw_line(apex,apex-Vector2(0,35),INK,3.)
-		draw_circle(apex-Vector2(0,25),4,trim)
-		draw_rect(Rect2(x+114,y-69,19,52),INK)
-		draw_rect(Rect2(x+111,y-73,25,6),trim)
-		if i%3==2:
-			draw_circle(Vector2(x+72,y-29),16,trim)
-			draw_circle(Vector2(x+72,y-29),14,INK)
-			for k in 6:
-				draw_circle(Vector2(x+72,y-29)+Vector2.from_angle(k*TAU/6.)*8,3.3,trim)
-		else:
-			for j in [-1,0,1]:
-				var sill:=Vector2(x+72+j*22,y-18)
-				draw_rect(Rect2(sill-Vector2(6,23),Vector2(12,27)),INK)
-				draw_circle(sill-Vector2(0,23),6,INK)
-		for j in 5:
-			var corner:=Vector2(x+14+j*28,y+20)
-			var lit:=(i*3+j)%5==0
-			var color:=Color("e1a154") if lit else INK
-			draw_circle(corner+Vector2(7,0),7,color)
-			draw_rect(Rect2(corner,Vector2(14,46)),color)
-			draw_line(corner+Vector2(0,13),corner+Vector2(14,13),wall,3.)
-			draw_line(corner+Vector2(7,-6),corner+Vector2(7,46),wall,2.)
-			if lit:halo(corner,46,Color("ffbc7344"))
-		draw_line(left,right,trim,4.)
-		draw_line(left+Vector2.DOWN*6,right+Vector2.DOWN*6,INK,3.)
-		halo(Vector2(x,493),163,Color("91aebc44"))
+	# The near washing and mooring posts move faster than the distant town.
+	for i in 5:
+		var x:=i*342.-38.+offset
+		var top:=Vector2(x,455.+sin(i*2.4)*24.)
+		draw_rect(Rect2(top-Vector2(8,0),Vector2(16,108)),Color("152432"))
+		draw_rect(Rect2(top-Vector2(11,3),Vector2(22,7)),BRASS)
+		if i<4:
+			rope(top+Vector2(0,10),Vector2(x+342,465.+sin((i+1)*2.4)*24.),29.)
 	var anchor:=Vector2(-75.+offset,172)
 	rope(anchor,anchor+Vector2(602,-58),106.)
 	rope(anchor+Vector2(602,-58),anchor+Vector2(732,-240),-55.)
@@ -206,36 +171,24 @@ func ferry():
 		var w:=fmod(elapsed*.25+i*.13,1.)
 		halo(at+Vector2(120+126*w,-208-143*w),32+58*w,Color("dee6ec",.22*(1.-w)))
 
-func gear(at:Vector2,r:float,angle:float):
-	var metal:=Color("102332")
-	draw_set_transform(at,angle)
-	for i in 32:
-		var u:=Vector2.from_angle(i*TAU/32.)
-		var v:=u.orthogonal()
-		polygon([u*(r-4)-v*12,u*(r+21)-v*9,u*(r+21)+v*9,u*(r-4)+v*12],metal)
-		if i%4==0:
-			draw_line(Vector2.ZERO,u*r,metal,23.)
-			draw_line(u*31,u*(r-28),Color("684b3c"),3.)
-	draw_circle(Vector2.ZERO,r-14,metal,false,30.,true)
-	draw_circle(Vector2.ZERO,r-5,Color("956c46"),false,3.,true)
-	draw_circle(Vector2.ZERO,40,metal)
-	draw_circle(Vector2.ZERO,30,BRASS,false,4.)
-	for i in 16:
-		draw_circle(Vector2.from_angle(i*TAU/16)*(r-16),3.,BRASS)
-	draw_set_transform(Vector2.ZERO)
-
-func belfry():
-	for side in [-1,1]:
-		gear(Vector2(640+side*683+offset,235),218.,side*elapsed*.087)
-	var pulse:=fmod(elapsed,10.)
-	if pulse>8. and pulse<8.35:
-		var power:=(1.-(pulse-8.)/.35)*weather
-		var point:=Vector2(795,0)
-		for i in 12:
-			var end:=point+Vector2(sin(i*17.)*45-13,29)
-			draw_line(point,end,Color("bde7ff",power),3.)
-			point=end
-		halo(Vector2(765,135),510,Color("cbe6ff",.37*power))
+func tide_gate():
+	# Artwork anchors in normalized sky coordinates, with the same pan as shift.gdshader.
+	var pan: float = (game.p.pos.x-640.)*.055
+	var phrase = game.crossing
+	if phrase == null: return
+	var reply: bool = phrase.answering
+	var t: float = phrase.elapsed
+	if reply and phrase.last_memory and t >= 2.26:
+		t -= 2.26
+		reply = false
+	var eye := Vector2((.775 if reply else .225)*1380.-50.-pan, .233*780.-42.)
+	var tint := Color("8afffc") if reply else LIGHT
+	for onset in phrase.ONSETS:
+		var age: float = t-onset
+		if age < 0. or age > .7: continue
+		halo(eye, 82.+age*85., Color(tint, .9*(1.-age/.7)))
+		draw_circle(eye, 4., Color(tint, 1.-age/.7))
+		draw_arc(eye, 9.+age*96., 0., TAU, 48, Color(tint, .5*(1.-age/.7)), 1.5, true)
 
 func _draw():
 	if game.mode=="title":return
@@ -244,8 +197,8 @@ func _draw():
 		Place.ROOKERY: rookery()
 		Place.CHOIR: choir()
 		Place.FERRY: ferry()
-		Place.BELFRY: belfry()
-	if place in [Place.FERRY,Place.BELFRY]:
+		Place.TIDE_GATE: tide_gate()
+	if place == Place.FERRY:
 		for i in int(140*weather):
 			var at:=Vector2(fposmod(i*139.-elapsed*152,1310.),fmod(i*307.+elapsed*548,646.))
 			draw_line(at,at+Vector2(-6,21),Color("bae8ff54"),1.)

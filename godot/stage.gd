@@ -7,10 +7,9 @@ const MOON := Color("bfafff")
 const TEAL := Color("91fff1")
 const RED := Color("ff6079")
 const DIM := Color("c0d5dc")
-const PROPS := preload("res://art/props.webp")
 const HERO := [preload("res://art/cel.webp"), preload("res://art/model.webp")]
 const CAST := [preload("res://art/cast-cel.webp"),preload("res://art/cast-model.webp")]
-const COVER := preload("res://art/cover.webp")
+const COVER := preload("res://art/answer.png")
 @onready var g = get_parent()
 @onready var font := ThemeDB.fallback_font
 @onready var motions: Dictionary = load("res://art/motions.json").data
@@ -68,6 +67,10 @@ func guardian(a: Dictionary, replay := false):
 	var tint := Color.WHITE
 	if replay:
 		tint = Color(1.15,1.16,1.9,.72) if a.dark else Color(1.7,1.27,.7,.72)
+		if g.companion.flight>0. and g.mode=="play":
+			var materialize:=1.-smoothstep(0.,.22,g.companion.flight)
+			tint.a*=.33+.67*materialize
+			glow(a.pos-Vector2(0,48),110.,Color(TEAL,sin(materialize*PI)*.86))
 		glow(a.pos-Vector2(0,35),75,Color(TEAL,.51))
 		sigil(a.pos-Vector2(0,104),a.dark)
 	elif g.p.inv > 0 and int(g.elapsed*16)%2:
@@ -215,10 +218,20 @@ func scenery():
 		draw_colored_polygon(PackedVector2Array([Vector2(0,-23),Vector2(8,-11),Vector2(7,1),Vector2(0,15),Vector2(-7,6),Vector2(-2,5),Vector2(-8,0),Vector2(-6,-13)]),PAPER)
 		draw_line(Vector2(0,-13),Vector2(0,22),Color("a86620"),1.8)
 		draw_set_transform(Vector2.ZERO)
-	if g.unlocked():
-		var at: Vector2 = g.get_node("Bell").position-Vector2(0,62)
-		glow(at,105,Color(GOLD,.55))
-		draw_circle(at,55+sin(clock*3)*4,GOLD,false,2.,true)
+	if g.crossing!=null:
+		g.crossing.draw(self,g)
+	elif g.unlocked():
+		var at:Vector2=g.get_node("Overlook").position
+		var color:=TEAL if g.at_overlook() else GOLD
+		draw_set_transform(at,0,Vector2(1,.19))
+		draw_circle(Vector2.ZERO,57.,color,false,3.,true)
+		draw_set_transform(Vector2.ZERO)
+		for i in 3:
+			var point:=at+Vector2((i-1)*25,-90-i*9+4*sin(clock*3-i*.65))
+			glow(point,45.,Color(color,.72))
+			draw_circle(point,10.,INK)
+			draw_circle(point,10.,color,false,1.6,true)
+			diamond(point,6.,color)
 	elif g.puzzle():
 		for i in 2:
 			var at: Vector2 = g.seals[i]-Vector2(0,6)
@@ -234,8 +247,9 @@ func scenery():
 func hint() -> String:
 	var shift := "LB" if g.pad else "L"
 	var echo := "RB then X" if g.pad else "Q then J"
-	if g.unlocked() and g.at_bell():
-		return ("Y" if g.pad else "E")+"    Ring the bell"
+	if g.crossing!=null:return g.crossing.hint(g)
+	if g.unlocked() and g.at_overlook():
+		return ("Y" if g.pad else "E")+"    Whistle across worlds"
 	if g.regent and g.regent.revive > 0:
 		if g.regent.pools[int(g.p.dark)] == 0:
 			return shift+"    Shift to strike the surviving Regent before the twin revives."
@@ -305,7 +319,10 @@ func hud():
 		text(hint(),640,693,18,PAPER)
 		return
 	text(hint(),640,657,19,PAPER)
-	text("Stick / D-pad   Move     A × 2   Jump     X   Strike     B   Dash     LB   Shift     RB   Echo     Y   Bell     Menu   Pause" if g.pad else "A / D   Move     Space × 2   Jump     J   Strike     Shift   Dash     L   Shift     Q   Echo     E   Bell     Esc   Pause",640,694,16,DIM)
+	if g.crossing!=null:
+		text("Listen for the three notes." if not g.crossing.answering else "The ferry draws closer.",640,694,16,DIM)
+		return
+	text("Stick / D-pad   Move     A × 2   Jump     X   Strike     B   Dash     LB   Shift     RB   Echo     Y   Whistle     Menu   Pause" if g.pad else "A / D   Move     Space × 2   Jump     J   Strike     Shift   Dash     L   Shift     Q   Echo     E   Whistle     Esc   Pause",640,694,16,DIM)
 
 func overlay():
 	draw_rect(Rect2(0,0,1280,720),Color("04101cc9"))
@@ -331,9 +348,9 @@ func overlay():
 		return
 	var last: bool = g.chapter == g.chapters
 	var all_found: bool = g.previous_feathers+int(g.feather) == g.chapters
-	var heading: String = {"pause":"Paused","dead":"Lost to the tide","clear":"Bell %d of %d" % [g.chapter,g.chapters]}[g.mode]
+	var heading: String = {"pause":"Paused","dead":"Lost to the tide","clear":"Across the water" if g.p.dark else "Across the morning"}[g.mode]
 	if g.mode=="clear" and last:
-		heading = "Bell restored" if g.chapters == 1 else "A whistle in reply" if all_found else "The ferry returns"
+		heading = "Your echo answers" if g.chapters == 1 else "A whistle in reply" if all_found else "The ferry returns"
 	text("D A W N     &     D U S K",640,123,17,GOLD)
 	text(heading,640,203,64)
 	ornament(269,217)
@@ -344,7 +361,7 @@ func overlay():
 		else:
 			text(g.intro,640,375,20,DIM)
 		text("Stick   Move        A × 2   Jump        X   Strike        B   Dash" if g.pad else "A / D   Move        Space × 2   Jump        J   Strike        Shift   Dash",640,443,18)
-		text("LB   Shift        RB   Echo        Y   Ring        R3   Style" if g.pad else "L   Shift        Q   Echo        E   Ring        V   Style",640,479,18)
+		text("LB   Shift        RB   Echo        Y   Whistle        R3   Style" if g.pad else "L   Shift        Q   Echo        E   Whistle        V   Style",640,479,18)
 	elif g.mode == "clear":
 		text(g.memory_line if g.feather else "A golden feather still drifts above these roofs.",640,344,23,GOLD)
 		if last and g.chapters>1:
@@ -374,24 +391,25 @@ func title_screen():
 		var at := Vector2(fmod(i*191+clock*17,1280),720-fmod(i*97+clock*(13+i%18),720))
 		draw_circle(at,1+i%3*.31,Color(GOLD,.46+.4*sin(i+clock)))
 	for d in [-1,1]:
-		draw_line(Vector2(300+d*86,158),Vector2(300+d*171,158),GOLD,1.)
-		diamond(Vector2(300+d*171,158),4.,GOLD)
-	text("W H E R E",300,158,22,GOLD)
-	text("Dawn Echoes",300,237,79)
-	text("D A W N     &     D U S K",300,321,18,GOLD)
-	text(g.room_title if g.chapters == 1 else "Five bells. Two worlds.",300,410,30)
-	text("Defeat the guards and ring the bell." if g.chapters == 1 else "Call the ferry back to the drowned city.",300,458,18,DIM)
+		draw_line(Vector2(282+d*86,158),Vector2(282+d*171,158),GOLD,1.)
+		diamond(Vector2(282+d*171,158),4.,GOLD)
+	text("W H E R E",282,158,22,GOLD)
+	text("Dawn Echoes",282,237,74)
+	text("D A W N     &     D U S K",282,321,18,GOLD)
+	text(g.room_title if g.chapters == 1 else "Whistle across worlds.",282,410,30)
+	text("Clear the roofs and listen for your echo." if g.chapters == 1 else "Follow your echo. Bring the ferry home.",282,458,18,DIM)
 	for d in [-1,1]:
-		diamond(Vector2(300+d*(119+6*sin(clock*3)),551),5.,GOLD)
-	text("A    Begin" if g.pad else "Enter    Begin",300,550,24,GOLD)
+		diamond(Vector2(282+d*(119+6*sin(clock*3)),551),5.,GOLD)
+	text("A    Begin" if g.pad else "Enter    Begin",282,550,24,GOLD)
 	if g.pad:
 		var device: String = Input.get_joy_name(g.active_pad)
-		text(device if device else "Controller connected",300,614,16,TEAL)
-	text("Menu   Controls in play" if g.pad else "Esc   Controls in play       F   Fullscreen",300,651,15,DIM)
+		text(device if device else "Controller connected",282,614,16,TEAL)
+	text("Menu   Controls in play" if g.pad else "Esc   Controls in play       F   Fullscreen",282,651,15,DIM)
 
 func _draw():
 	if not g.p:
 		return
+	if g.mode == "prologue":return
 	if g.mode == "title":
 		title_screen()
 		return
@@ -413,17 +431,19 @@ func _draw():
 			guardian(g.history[i],true)
 	if g.ghost.size():
 		guardian(g.ghost,true)
-	guardian(g.p.snapshot(g.elapsed,g.jump_impulse))
-	if g.p.health>0 and g.p.charge>=1 and g.tape.is_empty():
-		var at: Vector2 = g.p.pos-Vector2(44*g.p.face,106+sin(clock*4)*6)
-		glow(at,42,Color(TEAL,.38))
-		pose(CAST[style],cast.spirit,["travel",fmod(clock*2,1)],at,g.p.face,43./cast.spirit.pixels)
+	var hero:Dictionary=g.p.snapshot(g.elapsed,g.jump_impulse)
+	if g.crossing!=null:
+		hero.pose=["listen",.13+.065*sin(clock*4.)]
+	guardian(hero)
+	g.companion.draw(self,g)
 	impacts()
 	for part in g.particles:
 		draw_line(part.pos,part.pos-part.vel*.038,Color(part.color,part.life/.4),2.4)
 	if g.mode == "play":
 		draw_set_transform(-g.position)
 		hud()
+		if g.arrival_fade>0.:
+			draw_rect(Rect2(0,0,1280,720),Color(INK,g.arrival_fade))
 		draw_set_transform(Vector2.ZERO)
 	elif g.mode != "dead" or g.p.death>.72:
 		overlay()

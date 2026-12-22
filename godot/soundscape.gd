@@ -15,7 +15,7 @@ const CUES := {
 	"hit": .42, "parry": .49, "hurt": .43, "rush": .25, "shot": .21,
 	"slam": .39, "quake": .43, "seal": .39, "shift": .34, "dawn": .26,
 	"reprise": .25, "nightfall": .38, "shelter": .24, "duet": .27,
-	"free": .18, "feather": .19, "call": .42,
+	"free": .18, "feather": .19, "whistle": .205, "reply": .215, "homeward": .22,
 }
 const VARIED := ["lift","wingbeat","land","dash","blade","heavy","hit","parry","rush","shot","slam"]
 var layers := {}
@@ -73,6 +73,8 @@ func mix(room, dt: float):
 		"pause","dead": space = .24
 		"echo","clear": space = .46
 		"title": space = .76
+		"prologue": space = 0.
+	if room.crossing!=null:space*=.38
 	var music := space if music_enabled else 0.
 	var drums := 0.
 	if room.regent != null and room.regent.phase != "sealed" and room.mode != "title":

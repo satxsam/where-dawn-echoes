@@ -5,7 +5,6 @@
 [ext_resource type="Texture2D" path="res://art/choir.webp" id="3"]
 [ext_resource type="Shader" path="res://godot/shift.gdshader" id="4"]
 [ext_resource type="Script" path="res://godot/ledge.gd" id="5"]
-[ext_resource type="Texture2D" path="res://art/props.webp" id="6"]
 [ext_resource type="Script" path="res://godot/stage.gd" id="7"]
 [ext_resource type="Script" path="res://godot/spawn.gd" id="8"]
 [ext_resource type="Script" path="res://godot/landmark.gd" id="9"]
@@ -25,7 +24,7 @@ wind = 0.25
 water = 1.0
 voices = 0.8
 intro = "Shift to Dusk to hit the Singer and the armored Sentinel."
-route = "Double jump from the right moon ledge in Dusk to reach the bell."
+route = "Double jump left from the right moon ledge in Dusk to the upper overlook."
 
 [node name="Sky" type="TextureRect" parent="."]
 material = SubResource("Sky")
@@ -53,7 +52,7 @@ script = ExtResource("5")
 width = 250
 world = 1
 
-[node name="Belfry" type="Node2D" parent="Platforms"]
+[node name="OverlookLedge" type="Node2D" parent="Platforms"]
 position = Vector2(535,270)
 script = ExtResource("5")
 width = 215
@@ -65,13 +64,9 @@ script = ExtResource("5")
 width = 285
 world = 2
 
-[node name="Bell" type="Sprite2D" parent="."]
+[node name="Overlook" type="Marker2D" parent="."]
 position = Vector2(640,270)
-texture = ExtResource("6")
-scale = Vector2(0.20833,0.20833)
-offset = Vector2(0,-324)
-region_enabled = true
-region_rect = Rect2(561,345,464,648)
+script = ExtResource("9")
 
 [node name="Guardian" type="Marker2D" parent="."]
 position = Vector2(105,605)
