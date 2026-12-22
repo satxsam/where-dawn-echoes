@@ -9,7 +9,9 @@ def cel():
         if not m.node_tree:continue
         tree=m.node_tree
         color=m.diffuse_color[:3]
-        tree.nodes.clear()
+        fabric=tree.nodes.get('Woven detail')
+        for old in list(tree.nodes):
+            if old!=fabric:tree.nodes.remove(old)
         def node(n):return tree.nodes.new('ShaderNode'+n)
         normal=node('NewGeometry')
         dot=node('VectorMath');dot.operation='DOT_PRODUCT'
@@ -25,5 +27,13 @@ def cel():
         em=node('Emission')
         tree.links.new(normal.outputs['Normal'],dot.inputs[0])
         tree.links.new(dot.outputs['Value'],ramp.inputs[0])
-        tree.links.new(ramp.outputs['Color'],em.inputs['Color'])
+        color_out=ramp.outputs['Color']
+        if fabric:
+            mix=node('MixRGB')
+            mix.blend_type='MULTIPLY'
+            mix.inputs[0].default_value=1.
+            tree.links.new(color_out,mix.inputs[1])
+            tree.links.new(fabric.outputs[0],mix.inputs[2])
+            color_out=mix.outputs[0]
+        tree.links.new(color_out,em.inputs['Color'])
         tree.links.new(em.outputs[0],node('OutputMaterial').inputs['Surface'])

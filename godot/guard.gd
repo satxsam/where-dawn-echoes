@@ -21,6 +21,7 @@ var cycle := 0
 var age := 0.
 var gait := 0.
 var flash := 0.
+var recoil := 0.
 var face := -1
 var marked := [-1,-1]
 var pools := []
@@ -47,7 +48,7 @@ func counter_shift(game):
 	warning = .72 * game.warning_scale
 	timer = warning
 
-func wound(game, damage: int, dark: bool, reflected := false):
+func wound(game, damage: int, dark: bool, reflected := false, direction := 0):
 	if hp <= 0 or phase == "sealed" or (kind == "bat" and not dark):
 		return
 	if kind == "bellguard" and not dark and not reflected:
@@ -71,7 +72,16 @@ func wound(game, damage: int, dark: bool, reflected := false):
 	flash = .13
 	game.freeze = .046
 	game.sound("hit",1. if hp > 0 else .77)
-	game.sparks(pos-Vector2(0,h*.5),Color("ffe496"))
+	var dir := direction if direction else (1 if pos.x>game.p.pos.x else -1)
+	var contact:=pos-Vector2(dir*w*.63,h*.54)
+	var force:=4.2 if hp<=0 or reflected else (3. if dark else 1.75)
+	recoil = dir*force*(1.1 if kind=="warden" else 2.8)
+	game.feedback.impulse(game,Vector2(dir,-.28),force)
+	var hue:=Color("ae95fc") if kind=="bat" else (Color("aeecff") if kind in ["bellguard","warden","hunter"] else Color("ffad5e"))
+	game.feedback.impact(contact,hue,16.+force*5)
+	game.sparks(contact,hue)
+	if hp<=0:
+		game.feedback.defeat(self,dark,dir)
 	if kind == "warden" and hp == 18 and not game.duet and not game.seals.is_empty():
 		game.seal_regents()
 
@@ -153,6 +163,8 @@ func advance(game, dt: float):
 						fire(game,-.28)
 				if move == "quake" or move == "slam":
 					game.sparks(Vector2(target if move=="quake" else pos.x,pos.y),Color("ff6079"))
+				if move in ["slam","quake"]:
+					game.feedback.impulse(game,Vector2.DOWN,5. if move=="quake" else 3.)
 				game.sound(move)
 		"attack":
 			if move == "rush":

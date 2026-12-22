@@ -11,13 +11,13 @@ const TRACKS := {
 }
 # Peak gains for the normalized mono cues. Short physical sounds vary in pitch.
 const CUES := {
-	"lift": .23, "land": .30, "dash": .29, "blade": .29, "heavy": .34,
+	"lift": .23, "wingbeat": .32, "land": .30, "dash": .29, "blade": .29, "heavy": .34,
 	"hit": .42, "parry": .49, "hurt": .43, "rush": .25, "shot": .21,
 	"slam": .39, "quake": .43, "seal": .39, "shift": .34, "dawn": .26,
 	"reprise": .25, "nightfall": .38, "shelter": .24, "duet": .27,
 	"free": .18, "feather": .19, "call": .42,
 }
-const VARIED := ["lift","land","dash","blade","heavy","hit","parry","rush","shot","slam"]
+const VARIED := ["lift","wingbeat","land","dash","blade","heavy","hit","parry","rush","shot","slam"]
 var layers := {}
 var effects := {}
 var music_enabled := true

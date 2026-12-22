@@ -36,6 +36,7 @@ Import **project.godot** from the repository root in Godot 4.8. **F5** runs the 
 | Ring the bell | E | Y |
 | Pause or cancel Echo | Esc | Menu |
 | Cel or Studio rendering | V | Right stick click |
+| Toggle shake and vibration | C | D-pad down while paused |
 | Toggle music | N | D-pad up while paused |
 | Restart, mute, fullscreen | R, M, F | While paused, use X, Y or View respectively |
 
@@ -72,6 +73,7 @@ Run these commands from the repository root with Godot on the command path.
 
     godot --headless --import
     godot --headless --script godot/test.gd
+    godot --headless --script godot/test_feedback.gd
     godot --headless --script godot/test_campaign.gd
     godot --headless --max-fps 60 --script godot/test_audio.gd
 
@@ -84,3 +86,12 @@ The audio test uses the silent audio driver to sample the mix and check looping,
 Each room has a **District** node between Sky and Platforms. Choose a place in the Inspector, adjust Parallax to change how far the near scenery follows the player, or set Weather to zero to remove rain and lightning. Play the room with **F6** to see the moving layers. District, including its screen-space water reflection, draws before the ledges and characters. None of the scenery participates in collisions.
 
 The Sunken Walk has flooded rooftops and windblown washing. In A House of Wings, approach the flock or switch worlds to scatter it. The Drowned Choir catches stray light through the rose window. The Empty Ferry has its own [boat illustration](ferry.svg), mooring lines and lanterns. The High Belfry animates the bells in the sky shader between two moving gear wheels.
+
+## Combat and animation
+
+- Tap jump again in midair to unfold both wings. The 13-frame motion, drifting feathers and air sound mark the second jump. Flight distance and collision shapes stay the same. See the [Blender notes](../blender/README.md#editing-the-wingbeat-and-fabric) for the wing controls and packed textures.
+- Reflect a shot in the first 50 ms of the active blade to earn up to one quarter of an Echo charge. Later reflections and replayed strikes still return shots. A gold burst marks a perfect parry.
+- Hit recoil on enemies is visual. Defeated enemies finish their animation outside the simulation, so they immediately stop dealing damage or blocking the bell. Camera kick and vibration can be disabled together for the session. Vibration depends on controller support.
+- To see the idle clips, stand facing a drop, wait a few seconds on flat ground, stand still after casting Reprise, or rest with one heart.
+
+The feedback test checks jump impulse, the double-jump limit, idle animations, parry rewards, defeat cleanup, and the comfort toggle. It cannot verify the physical feel of a controller.

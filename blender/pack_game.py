@@ -48,4 +48,4 @@ if cast:
     for actor in actors.values():del actor['anchor']
     (target/'cast.json').write_text(json.dumps(actors,indent=1)+'\n')
 else:
-    (target/'motions.json').write_text(json.dumps({'rects':rows,'clips':plan['clips']},indent=1)+'\n')
+    (target/'motions.json').write_text(json.dumps({'rects':rows,'clips':plan['clips'],'blade_tips':plan['blade_tips']},indent=1)+'\n')

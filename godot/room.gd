@@ -57,6 +57,9 @@ var muted := false:
 			audio.silence()
 var selection := 0
 var parries := 0
+var perfects := 0
+var impacts := true
+var feedback := preload("res://godot/feedback.gd").new()
 var consumed := {}
 var queued := {}
 
@@ -148,6 +151,10 @@ func restart():
 	if chapters == 1:
 		feather = false
 	parries = 0
+	perfects = 0
+	feedback.stop_motor()
+	feedback = preload("res://godot/feedback.gd").new()
+	position = Vector2.ZERO
 	for ledge in platforms:
 		ledge.dusk = false
 	tell(intro,4.)
@@ -172,6 +179,9 @@ func _input(event):
 			if event.is_action_pressed("ring"):
 				toggle_sound()
 				return
+			if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_DPAD_DOWN:
+				impacts = not impacts
+				return
 			if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_DPAD_UP:
 				audio.music_enabled = not audio.music_enabled
 				return
@@ -184,6 +194,7 @@ func _input(event):
 		match event.keycode:
 			KEY_R: restart()
 			KEY_M: toggle_sound()
+			KEY_C: impacts = not impacts
 			KEY_N: audio.music_enabled = not audio.music_enabled
 			KEY_F: toggle_fullscreen()
 			KEY_ENTER: confirm()
@@ -253,6 +264,7 @@ func _physics_process(dt):
 		queued.clear()
 
 func _process(dt):
+	feedback.update(self,dt)
 	audio.mix(self,dt)
 	var shader = $Sky.material
 	shader.set_shader_parameter("dusk",p.dark)
@@ -285,6 +297,8 @@ func hurt(x: float):
 	p.flinch = .23
 	p.pos.x = clampf(p.pos.x+(-42 if p.pos.x < x else 42),24,1256)
 	sparks(p.pos-Vector2(0,38),Color("ff5854"))
+	feedback.impulse(self,Vector2(signf(p.pos.x-x),-.36),5.)
+	feedback.impact(p.pos-Vector2(0,38),Color("ff6863"),42.)
 	sound("hurt")
 	if p.health <= 0:
 		mode = "dead"
@@ -299,7 +313,7 @@ func strike(a: Dictionary, echo: bool):
 		if enemy.pos.y >= a.pos.y-89 and enemy.pos.y-enemy.h <= a.pos.y+6:
 			enemy.marked[int(echo)] = a.serial
 			var before = enemy.hp
-			enemy.wound(self,2 if a.blade else 1,a.blade)
+			enemy.wound(self,2 if a.blade else 1,a.blade,false,a.face)
 			if not echo and enemy.hp < before:
 				p.charge = minf(1.,p.charge+.19)
 	for shot in shots:
@@ -314,7 +328,15 @@ func strike(a: Dictionary, echo: bool):
 			shot.dark = a.dark
 			shot.vel = shot.pos.direction_to(target.pos-Vector2(0,target.h*.5))*720
 			parries += 1
-			sound("parry")
+			# The opening 50 ms of a live blade can recover a quarter charge.
+			var perfect: bool = not echo and a.get("precise",false)
+			if perfect:
+				perfects += 1
+				p.charge = minf(1.,p.charge+.25)
+				tell("Perfect parry   /   Echo restored" if p.charge >= 1. else "Perfect parry   /   +25% Echo",.85)
+			feedback.impulse(self,Vector2(-a.face,-.2),4. if perfect else 1.8)
+			feedback.impact(shot.pos,Color("fff6b2") if perfect else Color("9ffff2"),73. if perfect else 34.,perfect)
+			sound("parry",1.23 if perfect else 1.)
 			sparks(shot.pos,Color("9ffff2"))
 
 func advance_shots():
@@ -323,7 +345,7 @@ func advance_shots():
 		if shot.friendly:
 			for enemy in guards:
 				if enemy.hp > 0 and absf(enemy.pos.x-shot.pos.x) < enemy.w+10 and absf(enemy.pos.y-enemy.h*.5-shot.pos.y) < enemy.h*.5+10:
-					enemy.wound(self,3,shot.dark,true)
+					enemy.wound(self,3,shot.dark,true,int(signf(shot.vel.x)))
 					shots.erase(shot)
 					break
 		elif absf(shot.pos.x-p.pos.x) < 26 and absf(shot.pos.y-p.pos.y+34) < 40:
@@ -338,6 +360,7 @@ func cast(replay: bool):
 	p.charge = 0.
 	sound("reprise" if replay else ("nightfall" if p.dark else "shelter"))
 	if replay:
+		p.listen = .58
 		tape = history.duplicate()
 		frames = 0
 		for enemy in guards:
@@ -478,6 +501,9 @@ func sparks(at: Vector2, color: Color):
 func sound(cue: String, speed := 1.):
 	if not muted:
 		audio.play(cue,speed)
+
+func _exit_tree():
+	feedback.stop_motor()
 
 func toggle_sound():
 	muted = not muted

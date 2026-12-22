@@ -174,6 +174,15 @@ def hit(kind):
             a = round(at * S)
             w = sweep(0.104, 2650, 770)
             y[a : a + len(w)] += 0.112 * w
+    elif kind == "wingbeat":
+        # A short intake, then air pushed down by the fan of primaries.
+        y = .15*sweep(.49, 500, 1750)
+        y[:round(.108*S)] += .16*sweep(.108, 1300, 4200)
+        y[round(.07*S):] += .33*sweep(.42, 1700, 82) + .48*low(.42, 146, 67, 9)
+        for j in range(6):
+            a = round((.09+j*.019)*S)
+            w = sweep(.125, 4500-j*520, 720)
+            y[a:a+len(w)] += .072*w
     elif kind == "land":
         t = timeline(0.39)
         y = 0.85 * low(0.39, 180, 69, 14) + (
@@ -286,7 +295,7 @@ def effects():
     folder.mkdir(exist_ok=True, parents=True)
     for (
         kind
-    ) in "lift land dash blade heavy hit parry shift call dawn reprise shelter duet free feather quake slam hurt nightfall seal rush shot".split():
+    ) in "lift land dash blade heavy hit parry shift call dawn reprise shelter duet free feather quake slam hurt nightfall seal rush shot wingbeat".split():
         x = hit(kind)
         long = kind in ["call", "duet", "seal", "shift", "dawn", "nightfall"]
         tail = 2.8 if long else 0.82

@@ -75,13 +75,64 @@ func guardian(a: Dictionary, replay := false):
 	if a.pose[0] == "dash":
 		for i in range(1,5):
 			pose(HERO[style],motions,a.pose,a.pos-Vector2(a.face*i*22,2),a.face,.465,Color(color,.3/i))
+	if a.pose[0] in ["light","heavy"]:
+		blade_trail(a,color)
 	pose(HERO[style],motions,a.pose,a.pos-Vector2(0,2),a.face,.465,tint)
+
+func blade_trail(a:Dictionary, color:Color):
+	# Track the projected tip of the Sunblade in each Blender pose. Keep the
+	# luminous extension at the combat reach even on the short thrust frames.
+	var clip:Array=motions.clips[a.pose[0]]
+	var frame:=clampi(floori(a.pose[1]*clip.size()),0,clip.size()-1)
+	if frame==0 or a.pose[1]>.81:return
+	var anchor:Vector2=a.pos-Vector2(0,2)
+	var origin:=Vector2(0,-40)
+	var strength:=1. if a.active else .24
+	draw_set_transform(anchor,0,Vector2(a.face,1))
+	var last:=Vector2.ZERO
+	for i in range(maxi(0,frame-4),frame+1):
+		var tip:Array=motions.blade_tips[str(int(clip[i]))]
+		var point:=Vector2(tip[0],tip[1])*.465
+		var fade:=1.-(frame-i)*.19
+		if last!=Vector2.ZERO and point.distance_to(last)>1.:
+			draw_line(last,point,Color(color,strength*fade*.63),fade*10.,true)
+			draw_line(last,point,Color(PAPER,strength*fade),2.,true)
+		last=point
 	if a.active:
-		draw_set_transform(a.pos-Vector2(0,42),0,Vector2(a.face,.68))
-		var reach := 145 if a.blade else 109
-		draw_arc(Vector2.ZERO,reach,-.67,.54,23,Color(color,.43),14,true)
-		draw_arc(Vector2.ZERO,reach,-.63,.48,23,PAPER,3,true)
-		draw_set_transform(Vector2.ZERO)
+		var extension:=origin+(last-origin).normalized()*(148. if a.blade else 114.)
+		draw_line(last,extension,Color(color,.59),7.,true)
+		draw_line(last,extension,PAPER,2.,true)
+		glow(last,22.,Color(color,.72))
+	draw_set_transform(Vector2.ZERO)
+
+func down():
+	for f in g.feedback.feathers:
+		var opacity:float=1.-smoothstep(.14,.51,f.age)
+		var tint:=Color(MOON if f.dark else GOLD,opacity*.87)
+		draw_set_transform(f.pos,f.spin*f.age,Vector2(1.,.8))
+		draw_colored_polygon(PackedVector2Array([Vector2(-8,0),Vector2(-1,-3),Vector2(4,-2),Vector2(7,0),Vector2(1,2)]),tint)
+		draw_line(Vector2(-9,0),Vector2(6,0),Color(PAPER,opacity),1.,true)
+	draw_set_transform(Vector2.ZERO)
+
+func aftermath():
+	for f in g.feedback.fallen:
+		var progress:float=f.age/.54
+		var at:Vector2=f.pos+Vector2(f.dir*26*progress,-13*sin(PI*progress))
+		var data:Dictionary=cast[f.key]
+		pose(CAST[style],data,["defeat",progress],at,f.face,f.height/data.pixels,Color(1.,1.,1.,1.-smoothstep(.46,1.,progress)))
+
+func impacts():
+	for ring in g.feedback.rings:
+		var t:float=ring.age/(.43 if ring.perfect else .18)
+		var tint:=Color(ring.hue,1.-t)
+		var radius:float=ring.size*(1.-(1.-t)**3)
+		glow(ring.pos,ring.size*1.38,tint)
+		draw_circle(ring.pos,radius,tint,false,1.+2.*(1.-t),true)
+		if ring.perfect:
+			for i in 8:
+				var ray:=Vector2.from_angle(i*PI/4)
+				draw_line(ring.pos+ray*radius*.68,ring.pos+ray*radius*1.31,tint,2.,true)
+				diamond(ring.pos+ray*radius,5.*(1.-t),tint)
 
 func sigil(at: Vector2, dark: bool):
 	var color := MOON if dark else GOLD
@@ -102,6 +153,7 @@ func guard(e):
 	var boss: bool = e.kind == "warden"
 	var key: String = ("dusk" if g.p.dark else "dawn") if boss else e.kind
 	var at: Vector2 = e.pos-Vector2(0,e.h*.5 if bat else 2)
+	at.x += e.recoil*pow(clampf(e.flash/.13,0,1),2)
 	var head: Vector2 = e.pos-Vector2(0,e.h+26)
 	var tint := Color.WHITE
 	if dormant:
@@ -307,6 +359,9 @@ func overlay():
 		action = "Return to title" if last else "Continue"
 	glow(Vector2(640,574),110,Color(GOLD,.1))
 	text(("A" if g.pad else "Enter")+"     "+action,640,574,25,GOLD)
+	if g.mode == "pause":
+		var button: String = "D-pad down" if g.pad else "C"
+		text(button+"    Shake and vibration    "+("On" if g.impacts else "Off"),640,623,15,DIM)
 	var music := "Music "+("off" if g.audio.music_enabled else "on")
 	if g.pad and g.mode == "pause":
 		text("View    Fullscreen         Y    "+("Unmute" if g.muted else "Mute")+"         D-pad up    "+music+"         X    Restart",640,662,16,DIM)
@@ -342,6 +397,8 @@ func _draw():
 		return
 	style = int(g.studio)
 	scenery()
+	aftermath()
+	down()
 	for e in g.guards:
 		guard(e)
 	for shot in g.shots:
@@ -361,9 +418,12 @@ func _draw():
 		var at: Vector2 = g.p.pos-Vector2(44*g.p.face,106+sin(clock*4)*6)
 		glow(at,42,Color(TEAL,.38))
 		pose(CAST[style],cast.spirit,["travel",fmod(clock*2,1)],at,g.p.face,43./cast.spirit.pixels)
+	impacts()
 	for part in g.particles:
 		draw_line(part.pos,part.pos-part.vel*.038,Color(part.color,part.life/.4),2.4)
 	if g.mode == "play":
+		draw_set_transform(-g.position)
 		hud()
+		draw_set_transform(Vector2.ZERO)
 	elif g.mode != "dead" or g.p.death>.72:
 		overlay()

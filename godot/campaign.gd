@@ -18,6 +18,7 @@ func open_room(number: int):
 	var switching := current != null
 	if current != null:
 		next.studio = current.studio
+		next.impacts = current.impacts
 		next.muted = current.muted
 		next.consumed = current.consumed.duplicate()
 		remove_child(current)
