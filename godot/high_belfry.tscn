@@ -10,6 +10,8 @@
 [ext_resource type="Script" path="res://godot/spawn.gd" id="8"]
 [ext_resource type="Script" path="res://godot/landmark.gd" id="9"]
 
+[ext_resource type="Script" path="res://godot/district.gd" id="10"]
+
 [sub_resource type="ShaderMaterial" id="Sky"]
 resource_local_to_scene = true
 shader = ExtResource("4")
@@ -33,6 +35,10 @@ texture = ExtResource("2")
 expand_mode = 1
 mouse_filter = 2
 metadata/_edit_lock_ = true
+
+[node name="District" type="Node2D" parent="."]
+script = ExtResource("10")
+place = 4
 
 [node name="Platforms" type="Node2D" parent="."]
 

@@ -153,9 +153,6 @@ func guard(e):
 		draw_rect(Rect2(start,Vector2(48.*e.hp/e.total,4)),RED)
 
 func scenery():
-	for x in [46,1234]:
-		draw_texture_rect_region(PROPS,Rect2(x-33,382,66,223),Rect2(1217,346,145,644))
-		glow(Vector2(x,437),87,Color("ffbc5485"))
 	for i in 68:
 		var dot := Vector2(fmod(i*173.+clock*(14+i%18),1320)-20,720-fmod(113.*i+clock*(11+i%15),720))
 		draw_circle(dot,1.1+i%3*.29,Color(GOLD,.42+.23*sin(clock+i)))

@@ -78,3 +78,9 @@ Run these commands from the repository root with Godot on the command path.
 The Choir test checks movement, combat and the upper bell. The campaign test starts each room independently, checks Hunter counters and the Regents' damage and revival rules, then plays through all five encounters, feathers, seals, bells and transitions. Both tests assume the original room layouts.
 
 The audio test uses the silent audio driver to sample the mix and check looping, crossfades, pause, mute, room transitions and the Regent percussion changes.
+
+## Living world
+
+Each room has a **District** node between Sky and Platforms. Choose a place in the Inspector, adjust Parallax to change how far the near scenery follows the player, or set Weather to zero to remove rain and lightning. Play the room with **F6** to see the moving layers. District, including its screen-space water reflection, draws before the ledges and characters. None of the scenery participates in collisions.
+
+The Sunken Walk has flooded rooftops and windblown washing. In A House of Wings, approach the flock or switch worlds to scatter it. The Drowned Choir catches stray light through the rose window. The Empty Ferry has its own [boat illustration](ferry.svg), mooring lines and lanterns. The High Belfry animates the bells in the sky shader between two moving gear wheels.
