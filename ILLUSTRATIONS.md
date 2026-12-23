@@ -1,6 +1,6 @@
 # Kindred Spirits artwork
 
-The built-in OpenAI image generator produced these five original game illustrations. The new title treatment is drawn over the cover at runtime.
+The built-in OpenAI image generator produced the following game illustrations. The new title treatment is drawn over the cover at runtime.
 
 ## [Title illustration](art/answer.png)
 
@@ -20,14 +20,54 @@ Reference image [harbor at Dawn](art/harbor-dawn.png).
 
 Use case: lighting-change. Edit the supplied painting into its DUSK variant for the same game's time-shift mechanic. Strictly preserve the exact positions, outlines and scale of the scenery, shoreline, houses, hillside, windmill blades, arched aqueduct, water and brushwork. Same wide 16:9 full-bleed aspect ratio. Night has fallen. Replace the sun with a slim ivory crescent moon, scattered tiny stars, blue violet clouds, inky indigo and blue shadows, rich muted turquoise moonlit reflections on dark water and a few warm golden windows. Keep the scene legible in the darkness. Quiet, wistful, mysterious night. No characters, no lettering, no symbols, no bells, no boats or new structures.
 
-## [Tide Gate at Dawn](art/tide-dawn.png)
+## Earlier Tide Gate studies
+
+These images informed the coast palette and are excluded from desktop exports.
+
+### [Tide Gate at Dawn](art/tide-dawn.png)
 
 Reference image [harbor at Dawn](art/harbor-dawn.png).
 
 Use case: stylized-concept. Create a new full-bleed 16:9 horizontal painterly 2D game background for a final encounter in the same coastal world and gouache brushwork as this harbor reference. This time the viewer is OUTSIDE the port facing the open ocean at the Tide Gate. A pair of enormous ancient weathered stone owl statues, verdigris copper feathered wings fanning upwards and out towards the corners like two protective open hands. One owl on far left at x=18%, one on far right at x=82%, each facing inward as if calling to one another. Very clear readable owl profiles in the top half. The statues rise from sea cliffs at the edges of the picture, red little streams of cloth fly from crevices. Center is very open, sea and atmospheric layered distant islands and a beautiful coral sunrise sky with long swept peach clouds and golden glimmer on the dark turquoise water. A glowing low sun on the exact central axis at y=38%, horizon at y=54%. Keep all lower third restful dark water, with no foreground figures, ground or platform as game sprites will be placed over the picture. Romantic, mysterious and bittersweet, planar painterly shadow shapes, strong thumbnail composition, the small brushstroke texture of a storybook illustration. No letters, no words, no UI, no logos, no actors, no bells, no cathedral, no pipes, no houses.
 
-## [Tide Gate at Dusk](art/tide-dusk.png)
+### [Tide Gate at Dusk](art/tide-dusk.png)
 
 Reference image [Tide Gate at Dawn](art/tide-dawn.png).
 
 Use case: stylized-concept. Repaint this exact 16:9 illustrated game backdrop at Dusk under a rich ultramarine starlit sky with a few wispy sweeping turquoise auroras. Preserve all geometry and the two stone raptors with wings spread, the dipping red cloth and cliffs, island locations, horizon and sea precisely aligned with the reference. Replace the sun with a luminous thin crescent moon in the same position and add a trail of silver moonlight across the indigo ocean. Soft moonlit rim lighting and subtle tiny turquoise glints along the patina of the copper wings. The left and right eye of the facing pair of statues each have a tiny glowing aqua light, as if suddenly alive. Preserve the hand painted brushwork. No added buildings or structures, no lettering, characters, bells or UI.
+
+## The Drowned Choir
+
+[New Dawn painting](art/choir-dawn.png) from the [earlier Dawn background](art/daychoir.webp).
+
+Use case: stylized-concept. Repaint the supplied Drowned Choir environment as an extremely simplified and quiet background plate for a hand-painted 2D platform game. Same full bleed 16:9 wide composition, level waterline at 74 percent height. It is dawn inside an abandoned flooded harbor chapel. Imagined in matte gouache on warm paper, restrained flat color masses with a few broad dry brush strokes. The entire middle and lower 2/3 is open hazy dark muted blue-slate shadow, flooded space, negative space for gameplay. The only visual accent is ONE simple broken stone wheel window with SIX large petals of faded warm apricot glass, high and offset LEFT near x=28% y=20%, width 14% of the whole picture. Two panes missing. Very soft reflected light, never white. Masses of massive worn masonry arches receding from the top edge through soft fog, edge pillars cropped by the very sides. Asymmetric. One crumbled arch opens to a distant hazy peach sky in far upper right. Broad soft strokes on still water, no bright highlights. Almost a tonal study. Keep the center quiet and dark. No organ, pipes, filigree, lace, statues, roses, vines, flowers, light beams, candles, stars, clutter, glowing spots, strong contrasts, sun, moon, people, text, UI, platforms, foreground, borders or screen elements.
+
+[New Dusk painting](art/choir-dusk.png) from the new Dawn painting.
+
+Use case: lighting-change. Make a matching DARK DUSK variant of the supplied muted gouache 2D game background. Keep every single silhouette and all geometry perfectly fixed, 16:9. Blue violet twilight, atmospheric mist a soft dark indigo, the sky outside a dusky periwinkle, deep blue shadows, slate blue water, very quiet. One crucial change in the stone wheel window. In the reference there are four peach glass petals and two empty dark spaces on the right. Swap them. The four previously glowing panes on the left, top and bottom are now unlit, and ONLY the two missing glass panes on the right side of the wheel now have a soft opal blue glow. As if the missing pieces of the window exist in this other world. Preserve the exact position of the wheel and all six interior divisions. Keep the rest of this space empty and quiet. No moon, no stars, no extra details, no glow flares, no shafts of light or ornaments, no figures, lettering, HUD or icons.
+
+## Coastal surfaces
+
+[Roof, wharf and seawall sheet](art/shore.png) from the [harbor](art/harbor-dawn.png). The crop rectangles in [ledge.gd](godot/ledge.gd) select each row.
+
+Use case: game assets. Transparent 3:2 landscape PNG sprite sheet for this same hand-painted Mediterranean flooded town. Match the matte gouache painted materials, ink marks and warm rim light of the supplied harbor scene. Exactly THREE separated side-view horizontal modular platform sprites on alpha, three rows at y=16%,50%,83% respectively, evenly spaced with very wide TRANSPARENT empty gaps. Each is a long thin rectangular horizontal strip almost the full image width, roughly 8 times wider than tall. All edges inside the frame. Each has a perfectly flat, straight, bright, continuous horizontal top lip where a platformer character could stand. Strictly front elevation, orthographic, no perspective or angled plane. Dark undersides disappearing into deep blue shadow. LEFT AND RIGHT ENDS ARE CLEAN SQUARE CUTS so they can tile horizontally. Row 1: a sunlit terracotta roof eave, a continuous slim pale warm stone ridge along the top then a few courses of beautiful overlapping burnt red curved barrel tiles, tiny gaps of teal blue shadow underneath, a dark walnut horizontal beam just underneath that and a few exposed rafter ends. Row 2: weathered salt-stained fishing wharf. Narrow bright worn wood deck above dark umber horizontal beams, short angled timber braces, sparse faded rope lashings. No piles sticking out above the deck or down below the braces. Row 3: chunky sea-worn limestone seawall cap stones, muted teal oxidized copper panels underneath with a simple continuous hammered wing feather motif, thin copper rim. No arches. Restrained big shapes, readable at 240 pixels. No shadows on background, no wall below any strip, no other props, foliage, flowers, people, UI or text. Only these three very long horizontal assets completely isolated, background fully transparent.
+
+## The ferry
+
+[Painted ferry](art/ferry.png) from the [vector study](godot/ferry.svg) and the [harbor](art/harbor-dawn.png).
+
+Use case: game assets. Create a single 2D game sprite. Repaint this existing flat broadside ferry as a tactile and wistful hand-painted gouache prop with matte ink edges in the visual style of the second image. Only the ferry. Isolated on TRANSPARENT alpha. Landscape canvas. Preserve the ferry’s proportions, centered crescent emblem, little red pennant, five arched amber windows lit softly from within, dark teal roof, brass trim, rigging and prow beams, side elevation. Old and used with character. Warm light escaping through shutters onto the worn wooden gunwale, weathered indigo hull with painterly gently curving brush strokes, a life ring and a few small coils of rope. Restrained palette, simple large shapes, no glow spilling outside. Wide format, full boat visible, fills the width, no cropping, small margin. NO scenery, no reflection, no water, no people, no text or frame.
+
+The second pass used the first render as the reference.
+
+Use case: game assets. Minor detail correction to supplied wide transparent boat sprite. Keep the same painted ferry silhouette, warm colors, materials, tiny red flag, five windows, golden roof crescent and lifebuoy, and the same very wide aspect ratio. Replace ONLY the tiny golden bell inside the diamond on the center of the dark blue hull with a small pale turquoise FEATHER emblem, clearly shaped like a diagonally slanted single bird feather. No bell anywhere. No text. Boat isolated on transparent background exactly like original. Preserve alpha and keep the whole ship with a little margin on all sides.
+
+## The Tide Gate
+
+[Lantern and lighthouse at Dawn](art/beacon-dawn.png) from the [earlier coast](art/tide-dawn.png).
+
+Use case: stylized-concept. Recompose this painted coastal game environment into a quiet asymmetrical 16:9 unframed background plate. Tell the history of this ferry crossing. SAME sea horizon and palette as the reference, in simplified matte gouache brushwork with big flat shadow shapes. Remove both giant eagle statues and all wings entirely. No mirrored subjects. On the LEFT foreground shore: a single crumbling truncated ancient stone seawall, cut off by the left edge at mid-height, a lone crooked wood post bearing a LARGE hanging unlit old square lantern on an iron hook at x=18%, y=36%. A single torn red strip knotted to the post blows to the right. Old carved tide height marks on the stone. On the RIGHT but much farther back, a slender pale working lighthouse with a copper green cap and a small attached red tile fisherman's cottage and two cypress trees on a low sloping promontory around x=79%, lantern room y=28%. Its lantern window is dark. Big empty central gap, just windswept sky and distant islands and a soft desaturated apricot dawn reflected on the ocean. Keep all light diffuse, low contrast. The sunrise glow is at the far right behind the cliff but NO visible sun disk, no god rays. No boats or characters, no lettering, no birds, no statues, no bell, no architecture in the center, no UI or platforms. Keep lower third dark sea. Flat-on side view, romantic, restrained and specific to a small windblown fishing town.
+
+[Lantern and lighthouse at Dusk](art/beacon-dusk.png) from the new Dawn painting. The lights are drawn at runtime in [district.gd](godot/district.gd).
+
+Use case: lighting-change. Paint the exact same 16:9 broad gouache coastal harbor art at Dusk. Absolutely identical geometry in all places, with special care to match all the shapes of the little lighthouse, hanging lantern, and red scarf and tide marks. Keep the lantern and lighthouse dark and unlit, no lights in the lanterns, as they light up at runtime only. The sky grades from deep indigo at the top with a few faint star specks to a muted lavender horizon and dark cool navy ocean. A single faint thin crescent moon high near the lighthouse, no central highlight. Soft desaturated cyan moonlit edges on the stone. Very quiet, restrained, empty sky, no aurora, no spotlight or beams, no new structures, no lettering or illustration border.

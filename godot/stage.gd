@@ -1,5 +1,7 @@
 extends Node2D
 
+const Spirit := preload("res://godot/spirit.gd")
+
 const GOLD := Color("ffda93")
 const PAPER := Color("fff5db")
 const INK := Color("051321")
@@ -329,7 +331,7 @@ func overlay():
 
 	if g.mode == "echo":
 		glow(Vector2(640,201),148,Color(TEAL,.22))
-		pose(CAST[style],cast.spirit,["travel",fmod(clock*2,1)],Vector2(640,200),1,115./cast.spirit.pixels)
+		Spirit.draw(self,Vector2(676,177),1,.98,clock*.82)
 		text("An echo answers",640,306,44)
 		ornament(357,153)
 		for i in 2:

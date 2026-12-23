@@ -1,5 +1,7 @@
 extends Node2D
 
+const Spirit := preload("res://godot/spirit.gd")
+
 # World and Front draw on opposite sides of Tide's screen-space reflection.
 # AnimationPlayer owns the clock, so scrubbing the timeline also moves the rain.
 signal finished
@@ -7,8 +9,8 @@ const SHEET := preload("res://art/story.webp")
 const DAY := preload("res://art/harbor-dawn.png")
 const CITY := preload("res://art/harbor-dusk.png")
 const COVER := preload("res://art/answer.png")
-const BOAT := preload("res://godot/ferry.svg")
-const PROPS := preload("res://art/props.webp")
+const BOAT := preload("res://art/ferry.png")
+const SHORE := preload("res://art/shore.png")
 const INK := Color("050e19")
 const LIGHT := Color("fff3cd")
 const GOLD := Color("ffd285")
@@ -78,19 +80,13 @@ func skyline(tex:Texture2D, zoom:float, drift:Vector2, tint:=Color.WHITE):
 func roof(center:Vector2, size:float, tint:Color):
 	draw_set_transform(center,0,Vector2.ONE*size)
 	draw_colored_polygon(PackedVector2Array([Vector2(-334,0),Vector2(334,0),Vector2(530,315),Vector2(-530,315)]),tint.darkened(.62))
-	# Offset rows of clay tiles grow towards the viewer.
-	for row in 9:
-		var y:=row*34.
-		var width:=26.+row*1.62
-		var end:=334.+y*.62
-		for i in range(-14,14):
-			var x:=i*width+(row%2)*width*.5
-			if absf(x)>end-6:continue
-			var shade:=.73+.14*sin(i*38.2+row*73.6)
-			var tile:=PackedVector2Array([Vector2(x-width*.46,y),Vector2(x+width*.46,y),Vector2(x+width*.49,y+24),Vector2(x,y+32),Vector2(x-width*.49,y+24)])
-			draw_colored_polygon(tile,tint.darkened(1.-shade+row*.044))
-			draw_polyline(PackedVector2Array([tile[4],tile[3],tile[2]]),Color("ffb36b51"),1.2,true)
-			draw_line(tile[0]+Vector2(3,4),tile[4]+Vector2(4,-4),Color("f599642f"),2.)
+	# Overlap courses of the terracotta sprite from the eaves up to the ridge.
+	var light:=Color("ffcfac") if tint.r>tint.b else Color("594e77")
+	for row in range(8,-1,-1):
+		var y:=row*35.
+		var w:=668.+y*1.24
+		var shade:=light.darkened(.16+row*.06)
+		draw_texture_rect_region(SHORE,Rect2(-w*.5,y,w,45+row*1.8),Rect2(19+26*(row%2),159,1451,66),shade)
 	for side in [-1,1]:
 		var top:=Vector2(side*329,0)
 		var bottom:=Vector2(side*522,315)
@@ -163,14 +159,14 @@ func meeting():
 	skyline(CITY,1.38-.2*u,Vector2(79.-31.*u,-94.+32*u),Color("8293b6"))
 	draw_rect(Rect2(0,0,1280,720),Color("06122463"))
 	var ledge:=Vector2(768-52*u,537)
-	draw_texture_rect_region(PROPS,Rect2(ledge.x-640,457,1400,301),Rect2(8,15,1520,329))
+	draw_texture_rect_region(SHORE,Rect2(ledge.x-800,532,1600,133),Rect2(17,144,1502,125),Color("908cb2"))
 	var emerge:=smoothstep(21.28,22.99,seconds)
 	var owl:=Vector2(315+195.*emerge,271+sin(seconds*3.6)*12.)
 	var turn:=smoothstep(22.72,23.55,seconds)
 	actor("listen",ledge,roundi(7*turn),1.19-.16*u,1)
 	halo(self,owl,158,Color(JADE,.58*emerge))
-	actor("spirit",owl,int(seconds*17)%16,.59,1,emerge)
-	notes(owl+Vector2(32,-7),22.83,JADE,1.)
+	Spirit.draw(self,owl,1,.80,seconds*.88,emerge)
+	notes(owl+Vector2(54,-21),22.83,JADE,1.)
 
 func home():
 	var u:=smoothstep(26.7,32.,seconds)

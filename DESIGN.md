@@ -4,7 +4,7 @@ The design question was whether a player could cooperate with someone who no lon
 
 ## The call and the reply
 
-Each room ends with a choice of when to shift. At the three lights the guardian whistles the siblings’ tune. The player can shift during the call or let the silence stretch. In the other world the little owl answers. The three notes illuminate in opposite directions so the exchange is readable with sound off. At the Tide Gate, the two stone birds light up in turn. Finding all five feathers adds one final phrase.
+Each room ends with a choice of when to shift. At the three lights the guardian whistles the siblings’ tune. The player can shift during the call or let the silence stretch. In the other world the little owl answers. The three notes illuminate in opposite directions so the exchange is readable with sound off. At the Tide Gate, the lantern by the red scarf flashes with the call and the distant lighthouse answers. Finding all five feathers adds one final phrase.
 
 The little owl watches for danger and demonstrates a seal when the player hesitates. It cannot hold the seal on its own. Spending a recording on Reprise turns the owl into the second voice the puzzle requires.
 

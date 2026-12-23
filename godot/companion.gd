@@ -1,9 +1,10 @@
 extends RefCounted
 
+const Spirit := preload("res://godot/spirit.gd")
+
 # The spirit only observes the simulation. It never counts as a second body
 # on a seal. Reprise still starts on its first recorded frame.
-const SHEET := preload("res://art/story.webp")
-var atlas:Dictionary = load("res://art/story.json").data
+var beat := 0.
 var pos:Vector2
 var face := 1
 var time := 0.
@@ -30,6 +31,7 @@ func update(room, dt:float):
 	if room.mode!="play":return
 	var p=room.p
 	time+=dt
+	beat+=dt*(1.65 if state in ["dash","watch"] else 1.08)
 	puzzle_time=puzzle_time+dt if room.puzzle() else 0.
 	if room.crossing!=null:
 		state="reply"
@@ -86,10 +88,10 @@ func update(room, dt:float):
 		speed=10.
 	elif p.health<=2 and p.resting>.38:
 		state="nuzzle"
-		target=p.pos+Vector2(p.face*(-23.+5*sin(time*5)),-71+3*cos(time*5))
+		target=p.pos+Vector2(p.face*(-31.+5*sin(time*5)),-71+3*cos(time*5))
 	elif p.resting>1.48 and p.listen<=0.:
 		state="perch"
-		target=p.pos+Vector2(-p.face*29,-57+sin(time*3.))
+		target=p.pos+Vector2(-p.face*37,-62+sin(time*3.))
 	target.x=clampf(target.x,22,1258)
 	target.y=clampf(target.y,89,570)
 	pos=pos.lerp(target,1.-exp(-speed*dt))
@@ -104,8 +106,7 @@ func draw(stage, room):
 		alpha=minf(1.,flight/.09)
 		stage.draw_line(pos,arrival,Color("91ffe963"),2.,true)
 		stage.glow(arrival,73.,Color(stage.TEAL,alpha*.52))
-	var frame:=int(time*(24. if state in ["dash","watch"] else 16.))
-	var scale_factor:=.258-.021*perched
+	var scale_factor:=lerpf(.395 if state=="reply" else .345,.244,perched)
 	var tone:Color=stage.TEAL
 	if state=="guide":tone=stage.MOON if room.on_seal(room.p,0) else stage.GOLD
 	stage.glow(pos,49.,Color(tone,.55*alpha))
@@ -113,10 +114,4 @@ func draw(stage, room):
 		stage.draw_circle(pos,28.+3.*sin(time*4),Color(tone,.7),false,1.4,true)
 	if state=="watch":
 		stage.draw_arc(pos,25.,-2.,-.9,16,Color(stage.GOLD,alpha),1.6,true)
-	if perched>.5:
-		var r:Array=atlas.perch[int(time*5)%atlas.perch.size()]
-		stage.draw_set_transform(pos,0,Vector2(face*scale_factor,scale_factor))
-		stage.draw_texture_rect_region(SHEET,Rect2(r[4],r[5],r[2],r[3]),Rect2(r[0],r[1],r[2],r[3]),Color(Color.WHITE,alpha))
-		stage.draw_set_transform(Vector2.ZERO)
-	else:
-		stage.pose(stage.CAST[stage.style],stage.cast.spirit,["travel",float(frame%16)/16.],pos,face,43./stage.cast.spirit.pixels,Color(Color.WHITE,alpha))
+	Spirit.draw(stage,pos,face,scale_factor,time*.52 if perched>.5 else beat,alpha,perched>.5)

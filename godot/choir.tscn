@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://godot/room.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/daychoir.webp" id="2"]
-[ext_resource type="Texture2D" path="res://art/choir.webp" id="3"]
+[ext_resource type="Texture2D" path="res://art/choir-dawn.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/choir-dusk.png" id="3"]
 [ext_resource type="Shader" path="res://godot/shift.gdshader" id="4"]
 [ext_resource type="Script" path="res://godot/ledge.gd" id="5"]
 [ext_resource type="Script" path="res://godot/stage.gd" id="7"]

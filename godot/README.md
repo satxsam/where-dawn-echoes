@@ -96,9 +96,16 @@ The audio test uses the silent audio driver to sample the mix and check looping,
 
 ## Living world
 
-Each room has a **District** node between Sky and Platforms. Choose a place in the Inspector, adjust Parallax to change how far the near scenery follows the player, or set Weather to zero to remove rain and lightning. Play the room with **F6** to see the moving layers. District, including its screen-space water reflection, draws before the ledges and characters. None of the scenery participates in collisions.
+Each room has a **District** node between Sky and Platforms. Choose a place in the Inspector, adjust Parallax to change how far the near scenery follows the player, or set Weather to zero to remove rain. Play the room with **F6** to see the moving layers. District, including its screen-space water reflection, draws before the ledges and characters. None of the scenery participates in collisions.
 
-The Sunken Walk has flooded rooftops and windblown washing. In A House of Wings, approach the flock or switch worlds to scatter it. The Drowned Choir catches stray light through the rose window. The Empty Ferry has its own [boat illustration](ferry.svg), mooring lines and lanterns. At the Tide Gate, the two stone birds light up in time with your call and the echo’s reply.
+The Sunken Walk has tiled rooftops and windblown washing. Approach the flock in A House of Wings or switch worlds to scatter it. In the Drowned Choir, four warm panes survive at Dawn. The two missing panes light up at Dusk. The Empty Ferry shares its [painted boat](../art/ferry.png) with the opening. At the Tide Gate, the lantern tied to a red scarf pulses with the call. The distant lighthouse flashes in reply.
+
+- Select a ledge or floor in the editor and change **Surface** to Choir, Roof, Wharf or Seawall. Only **Width**, position and **World** affect the landing test.
+- The [sky shader](shift.gdshader) samples the painting at a lower resolution and limits brightness and saturation behind the action. Turn on **Mipmaps → Generate** in the Import dock for new sky textures. Press **F6** to check both worlds at gameplay size.
+- [spirit.gd](spirit.gd) uses one [flight sheet](../art/echo-flight.png) in the rooms, menu and story. To change the silhouette, edit [paint_spirit.gd](../tools/paint_spirit.gd). The script draws the crown, feather layers and two scarf tails, checks for clipped poses and bakes the frames into a transparent atlas. Run from the project root.
+
+      godot --headless --script tools/paint_spirit.gd
+      godot --headless --import
 
 ## Combat and animation
 
@@ -111,7 +118,7 @@ The feedback test checks jump impulse, the double-jump limit, idle animations, p
 
 ## Rebuild the story cast
 
-The saved rigs stay intact. The renderer adjusts the proportions, clothing, colors and poses in memory for the younger siblings. The packer checks all 89 frames and creates the shared atlas and pivots. Run from the repository root with Blender, Python and Pillow.
+The saved rigs stay intact. The renderer adjusts the proportions, clothing, colors and poses in memory for the younger siblings. The older spirit and perch studies remain on this sheet for reference. The game uses the separate flight sheet described above. The packer checks all 89 frames and creates the shared atlas and pivots. Run from the repository root with Blender, Python and Pillow.
 
     blender -b blender/OwlGuardian.blend --python-exit-code 1 -P blender/prologue.py
     blender -b blender/Cast.blend --python-exit-code 1 -P blender/prologue.py

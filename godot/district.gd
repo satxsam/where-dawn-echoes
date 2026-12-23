@@ -6,7 +6,7 @@ enum Place { WALK, ROOKERY, CHOIR, FERRY, TIDE_GATE }
 @export var place := Place.WALK
 @export_range(0.,1.5,.05) var parallax := 1.
 @export_range(0.,1.5,.05) var weather := 1.
-const BOAT := preload("res://godot/ferry.svg")
+const BOAT := preload("res://art/ferry.png")
 const INK := Color("091826")
 const BRASS := Color("bd9054")
 const LIGHT := Color("ffdc83")
@@ -21,6 +21,8 @@ var last_player
 @onready var game = get_parent()
 
 func _ready():
+	# Blur only the distant painting. Keep playable silhouettes at full resolution.
+	game.get_node("Sky").texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	game.get_node("Sky").material.set_shader_parameter("district",place)
 	glow = game.get_node("Stage").glow_tex
 	if place in [Place.WALK,Place.CHOIR,Place.FERRY]:
@@ -93,14 +95,35 @@ func walk():
 	var anchor:=Vector2(-75.+offset,172)
 	rope(anchor,anchor+Vector2(602,-58),106.)
 	rope(anchor+Vector2(602,-58),anchor+Vector2(732,-240),-55.)
+	# The folds share a breeze but each hem trails its pegs by a different amount.
 	for i in 9:
 		var t:=.14+i*.075
-		var a:=anchor+Vector2(t*602,424*t*(1.-t)-58*t)
-		var height:=42.+21.*sin(i*4.)
-		var hem:=a+Vector2(11.+8.*sin(elapsed*2.+i),height)
+		var at:=anchor+Vector2(t*602,424*t*(1.-t)-58*t)
 		var seam:=Vector2(32,32*((424-848*t)-58)/602)
-		polygon([a,a+seam,hem+seam,hem+Vector2(15,3),hem],Color("963d3d") if i%3==0 else Color("e7c894"))
-		draw_line(hem+Vector2.UP*6,hem+seam+Vector2.UP*6,Color("69434599"),2.)
+		var height:=42.+21.*sin(i*4.)
+		var dye:=Color("a94e42") if i%3==0 else Color("dfc199")
+		dye=dye.lerp(dye*Color("7394be"),night)
+		var phase:=elapsed*2.2-i*.86
+		var last:=at
+		var drift:=9.+8.*sin(phase)
+		var hem:=at+Vector2(drift,height)
+		for j in range(1,13):
+			var u:=j/12.
+			var pleat:=sin(15.*u+phase*.26)
+			var top:=at+seam*u+Vector2.DOWN*2.*sin(PI*u)
+			var end:=top+Vector2(drift+u*2.*cos(phase),height+sin(6*u)*1.2)
+			var shade:=.17+.14*pleat+.07*sin(u*32.+i)
+			var mid:=last.lerp(hem,.60)+Vector2.RIGHT*(4.+3.*sin(phase+.8))
+			var next:=top.lerp(end,.60)+Vector2.RIGHT*(4.+3.*sin(phase+.8))
+			polygon([last,top,next,mid],dye.darkened(shade+.06))
+			polygon([mid,next,end,hem],dye.darkened(shade))
+			draw_line(hem.lerp(mid,.17),end.lerp(next,.17),Color("47284083"),1.4,true)
+			draw_line(hem,end,dye.lightened(.16),1.,true)
+			last=top
+			hem=end
+		for peg in [at,at+seam]:
+			draw_line(peg-Vector2(1,4),peg+Vector2(1,5),Color("744739"),3.,true)
+			draw_line(peg-Vector2(2,4),peg+Vector2(0,3),BRASS,1.,true)
 
 func rookery():
 	var origin:=Vector2(640+offset,235)
@@ -108,7 +131,7 @@ func rookery():
 		var a:=origin+Vector2(-782,i*120-186)
 		rope(a,a+Vector2(1570,52),135.+i*24,4.)
 	var age:=elapsed-startled
-	for i in 124:
+	for i in 72:
 		var row:=i%3
 		var t:=.05+.9*fmod(i*.618,1.)
 		var home:=origin+Vector2(-782+1570*t,row*120-191+52*t+4*t*(1-t)*(135.+row*24))
@@ -116,7 +139,8 @@ func rookery():
 		var distance:=flight*(1.-smoothstep(3.5,6.,age))
 		var wing:=sin(elapsed*(8.+i%7)+i)
 		var at:=home+Vector2(signf(home.x-flock_center)*(190.+i%15*11),-130.-i%9*36+18*sin(i+elapsed*2))*distance
-		var tint:=Color("131b2a") if i%9 else Color("f4dfae")
+		var tint:=Color("131b2ac0") if i%9 else Color("f4dfaea3")
+		tint.a*=smoothstep(83.,151.,at.y)
 		draw_circle(at,3.+i%3,tint)
 		if distance>.02:
 			var tip:=Vector2(11,wing*10)
@@ -125,31 +149,16 @@ func rookery():
 			draw_circle(at+Vector2(2,-4),2.5,tint)
 
 func choir():
-	for side in [-1,1]:
-		var origin:=Vector2(640+side*456+offset*.45,187)
-		for i in 5:
-			var a:=origin+Vector2(i*20-40,0)
-			var b:=a+Vector2(-side*(300+sin(elapsed*.6+i)*21),455)
-			var hue:Color=[Color("ffb362"),Color("8be3ef"),Color("f099c6")][i%3]
-			polygon([a,a+Vector2.RIGHT*13,b+Vector2.RIGHT*78,b],Color(hue,.05+.019*sin(elapsed+i)))
-		halo(origin,132,Color("827bef40"))
-	# Light spills through the surviving panes of the painted rose window.
-	var rose:=Vector2(617.+offset*.68,118)
-	for i in 16:
-		var ray:=Vector2.from_angle(TAU*i/16)
-		if i in [4,5,6,13]:continue
-		var tint:=Color("92dcff") if i%2 else Color("ffa69b")
-		halo(rose+ray*61,37,Color(tint,.26+.08*sin(elapsed*1.3+i)))
-	halo(rose,130,Color("b4d9ff54"))
-	for i in 21:
+	# The missing panes belong to Dusk. Only the water moves in this room.
+	for i in 10:
 		var t:=fmod(elapsed*(.36+.015*i)+i*.61,1.)
 		var x:=fmod(i*307.+64,1280.)+offset
 		var y:=minf(553.,75.+810.*t*t)
 		if y<553:
-			draw_line(Vector2(x,y-11),Vector2(x,y),Color("bbecffad"),1.3)
+			draw_line(Vector2(x,y-11),Vector2(x,y),Color("bbecff70"),1.3)
 		else:
 			draw_set_transform(Vector2(x,551),0,Vector2(1,.17))
-			draw_circle(Vector2.ZERO,1.+(t-.76)*88.,Color("c6ffff80"),false,2.)
+			draw_circle(Vector2.ZERO,1.+(t-.76)*88.,Color("c6ffff4a"),false,2.)
 	draw_set_transform(Vector2.ZERO)
 
 func ferry():
@@ -162,7 +171,7 @@ func ferry():
 	var at:=Vector2(627+offset+13*sin(elapsed*.37),472+4*sin(elapsed*1.4))
 	var tilt:=.012*sin(elapsed*1.84)
 	draw_set_transform(at,tilt,Vector2.ONE*.89)
-	draw_texture_rect(BOAT,Rect2(-344,-269,688,280),false,Color.WHITE.lerp(Color("9fbbd5"),night))
+	draw_texture_rect(BOAT,Rect2(-344,-269,688,280),false,Color("c2b3ae").lerp(Color("8397b8"),night))
 	draw_set_transform(Vector2.ZERO)
 	for x in [-228,215]:
 		lantern(at+Vector2(x,-190).rotated(tilt)*.89,56,.72)
@@ -181,14 +190,25 @@ func tide_gate():
 	if reply and phrase.last_memory and t >= 2.26:
 		t -= 2.26
 		reply = false
-	var eye := Vector2((.775 if reply else .225)*1380.-50.-pan, .233*780.-42.)
-	var tint := Color("8afffc") if reply else LIGHT
+	var anchor:=Vector2(.8065,.38) if reply else Vector2(.21,.403)
+	var lamp:=anchor*Vector2(1380,780)-Vector2(50.+pan,42.)
+	var tint:=Color("99fff7") if reply else LIGHT
+	var power:=0.
 	for onset in phrase.ONSETS:
-		var age: float = t-onset
-		if age < 0. or age > .7: continue
-		halo(eye, 82.+age*85., Color(tint, .9*(1.-age/.7)))
-		draw_circle(eye, 4., Color(tint, 1.-age/.7))
-		draw_arc(eye, 9.+age*96., 0., TAU, 48, Color(tint, .5*(1.-age/.7)), 1.5, true)
+		var age: float=t-onset
+		if age>=0.:
+			power=maxf(power,1.-smoothstep(0.,.45,age))
+	if power<=0.:return
+	halo(lamp, 115.+power*40., Color(tint,.62*power))
+	halo(lamp, 36. if reply else 65., Color(tint,power))
+	if reply:
+		draw_rect(Rect2(lamp-Vector2(10,4),Vector2(20,8)),Color("eafff8",power))
+		draw_line(lamp-Vector2(74,0),lamp+Vector2(74,0),Color(tint,.62*power),1.8,true)
+	else:
+		for side in [-1,1]:
+			draw_rect(Rect2(lamp+Vector2(side*17-14,-23),Vector2(28,48)),Color(tint,power*.48))
+		draw_circle(lamp+Vector2(4,4),6.,Color("fff7d6",power))
+
 
 func _draw():
 	if game.mode=="title":return

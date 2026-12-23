@@ -46,29 +46,34 @@ place = 3
 position = Vector2(0,605)
 script = ExtResource("5")
 width = 1280
+surface = 2
 
 [node name="Moon1" type="Node2D" parent="Platforms"]
 position = Vector2(80,355)
 script = ExtResource("5")
 width = 215
+surface = 2
 world = 2
 
 [node name="Sun2" type="Node2D" parent="Platforms"]
 position = Vector2(395,490)
 script = ExtResource("5")
 width = 205
+surface = 2
 world = 1
 
 [node name="Moon3" type="Node2D" parent="Platforms"]
 position = Vector2(705,340)
 script = ExtResource("5")
 width = 215
+surface = 2
 world = 2
 
 [node name="Stone4" type="Node2D" parent="Platforms"]
 position = Vector2(1000,480)
 script = ExtResource("5")
 width = 230
+surface = 2
 world = 0
 
 [node name="Overlook" type="Marker2D" parent="."]
